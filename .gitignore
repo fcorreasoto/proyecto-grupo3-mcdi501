@@ -2,3 +2,5 @@
 __pycache__/
 *.egg-info/
 .ipynb_checkpoints/
+material/
+F1/informe/
