@@ -1,0 +1,489 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== Codificación y fuentes =====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% ===================== Página y utilidades ========================
+\usepackage[left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\graphicspath{{figuras/}}
+
+% ===================== Etiquetas en español (sin babel) ===========
+\renewcommand{\contentsname}{Índice}
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\refname}{Bibliografía}
+
+% ===================== Escala de grises (sin color) ================
+\definecolor{negro}{RGB}{0,0,0}
+\definecolor{gris}{RGB}{90,90,90}
+\definecolor{grisclaro}{RGB}{150,150,150}
+\definecolor{fillgray}{RGB}{175,175,175}
+
+% ===================== Hipervínculos (negro) =======================
+\hypersetup{colorlinks=true, linkcolor=negro, urlcolor=negro, citecolor=negro}
+
+% ===================== Estilo de títulos ===========================
+\titleformat{\section}{\large\bfseries\color{negro}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{negro}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.4em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.3em}
+
+% ===================== Pie de página ===============================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{\footnotesize\color{gris}Magíster en Ciencia de Datos e Inteligencia Artificial}
+\fancyfoot[R]{\footnotesize\color{gris}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% ===================== Comandos del docente ========================
+\newcommand{\guia}[1]{{\small\itshape\color{gris}#1}\par\vspace{0.15em}}
+\newcommand{\resp}{{\footnotesize\itshape\color{fillgray}[\,Desarrollen aquí\,]}\par\vspace{1.1em}}
+
+% Caja de información de la evaluación (escala de grises):
+\newtcolorbox{infobox}[1][Información de la evaluación]{colback=black!3,colframe=negro,
+  fonttitle=\bfseries,coltitle=white,title={#1},boxrule=0.6pt,arc=1pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,breakable}
+
+% Caja de conexión con evaluaciones previas (gris, sin color):
+\newtcolorbox{conexionbox}[1][Conexión con evaluaciones anteriores]{colback=black!6,colframe=gris,
+  fonttitle=\bfseries,coltitle=white,title={#1},boxrule=0.6pt,arc=1pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,breakable}
+
+% ===================== Datos del grupo (COMPLETAR) ==================
+\newcommand{\proyTitulo}{Predicción de lluvia en Australia}
+\newcommand{\proyIntegrantes}{Francisco Correa Soto, Gustavo Aloy Angella y Roberto Gaubert Urbina}
+\newcommand{\proyDataset}{Rain in Australia (\texttt{weatherAUS.csv})}
+\newcommand{\proyDocente}{Jean Paul Maidana Gonzalez}
+\newcommand{\proyFecha}{29/11/2026}
+\newcommand{\proyRepo}{\url{https://github.com/fcorreasoto/proyecto-grupo3-mcdi501}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+
+\begin{document}
+\pagenumbering{gobble}
+
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.0cm}
+\includegraphics[height=4.4cm]{logo_unab.png}\\[1.3cm]
+
+{\footnotesize\color{gris}\MakeUppercase{Magíster en Ciencia de Datos e Inteligencia Artificial}}\\[0.15cm]
+{\footnotesize\color{grisclaro}MCDI501: Estadística Computacional para la Toma de Decisiones}\\[2.0cm]
+
+{\Large\bfseries\color{negro} Evaluación Formativa 1}\\[0.45cm]
+{\large\color{negro} Análisis Exploratorio e Inferencial (práctica)}\\[1.0cm]
+
+{\small\itshape\color{gris} Informe individual o grupal \textperiodcentered\ 0\,\% (formativa)}
+\end{center}
+
+\vspace{1.6cm}
+
+\begin{flushleft}
+\setlength{\extrarowheight}{5pt}
+\begin{tabular}{@{}>{\bfseries\color{negro}}l l@{}}
+Título del proyecto: & \proyTitulo \\
+Integrantes:         & \proyIntegrantes \\
+Dataset:             & \proyDataset \\
+Docente:             & \proyDocente \\
+Fecha:               & \proyFecha \\
+Repositorio GitHub:  & \proyRepo \\
+\end{tabular}
+\end{flushleft}
+
+\clearpage
+\pagenumbering{arabic}
+\begin{infobox}
+\textbf{Fase del proyecto:} Fase 2: Búsqueda y recopilación de información\\
+\textbf{Modalidad:} Grupal\qquad\textbf{Ponderación:} 0\,\% (formativa)\\
+\textbf{Entregable:} Informe en formato PDF, subido a Canvas\\
+\textbf{Resultado de aprendizaje (RA1):} aplicar conceptos fundamentales de probabilidad e inferencia estadística en la resolución de problemas de decisión bajo incertidumbre.\\
+\textbf{Indicadores:} ID1.2, ID1.3, ID1.4.
+\end{infobox}
+
+\vspace{0.5em}
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introducción}
+\guia{Presenten brevemente el conjunto de datos definido por el equipo en la fase anterior del proyecto y el propósito de este informe de avance.}
+
+El equipo trabaja con el conjunto \textbf{\textit{Rain in Australia}} (\texttt{weatherAUS.csv}), que reúne
+\textbf{145.460 observaciones meteorológicas diarias} registradas por el \textit{Bureau of Meteorology} de
+Australia en \textbf{49 estaciones} entre noviembre de 2007 y junio de 2017. Cada registro describe un día en
+una estación mediante 23 variables: temperatura, lluvia, evaporación, horas de sol, viento, humedad, presión
+atmosférica y nubosidad, medidas a las 9 am y a las 3 pm.
+
+El problema de decisión es anticipar si \textbf{lloverá al día siguiente}. La variable respuesta,
+\texttt{RainTomorrow}, vale \textit{Yes} cuando al día siguiente se registra más de 1 mm de precipitación.
+Esta información es relevante para decisiones bajo incertidumbre en agricultura, logística, gestión hídrica y
+planificación de actividades al aire libre.
+
+Este informe de avance caracteriza estadísticamente el conjunto: clasifica sus variables, describe su
+distribución, estima parámetros poblacionales con intervalos de confianza y contrasta hipótesis sobre la
+relación entre las condiciones de hoy y la lluvia de mañana. Todos los cálculos están en el cuaderno
+\texttt{F1/F1\_analisis\_dataset.ipynb} del repositorio, con semilla 42.
+
+% =====================================================================
+\section{Aplicación de estadística descriptiva}
+\guia{(15 pts, ID1.2) Caractericen las variables del conjunto de datos mediante medidas de tendencia central, dispersión y representaciones gráficas adecuadas a cada tipo de variable.}
+
+\textbf{Tipos de variables.} El conjunto combina \textbf{14 variables cuantitativas continuas} (temperaturas,
+lluvia, evaporación, horas de sol, velocidades del viento, humedad y presión), \textbf{2 cualitativas
+ordinales} (\texttt{Cloud9am} y \texttt{Cloud3pm}, medidas en octas de 0 a 8, con 9 para cielo no visible),
+\textbf{4 cualitativas nominales} (\texttt{Location} y las tres direcciones del viento, con 16 categorías
+circulares), \textbf{2 dicotómicas} (\texttt{RainToday} y la respuesta \texttt{RainTomorrow}) y
+\textbf{1 temporal} (\texttt{Date}). La clasificación completa está en la ficha de la Sección~\ref{sec:ficha}.
+
+\textbf{Variables cuantitativas.} La Tabla~\ref{tab:descriptiva} resume la tendencia central, la dispersión y
+la forma de las variables numéricas. La mayoría son aproximadamente simétricas (media $\approx$ mediana,
+asimetría cercana a 0). La excepción es \texttt{Rainfall}: el 62,6\,\% de los días registra 0 mm, la mediana
+es 0 y la media 2,36 mm, con una asimetría de 9,8 y un máximo de 371 mm. \texttt{Evaporation} también presenta
+cola derecha (asimetría 3,8).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Medidas descriptivas de las variables numéricas ($n$ = valores observados).}
+\label{tab:descriptiva}
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{Variable} & \textbf{$n$} & \textbf{Media} & \textbf{Mediana} & \textbf{Desv. est.} & \textbf{Asimetría} & \textbf{Mín.} & \textbf{Máx.} \\
+\midrule
+MinTemp (°C)        & 143.975 & 12,19   & 12,0   & 6,40  & 0,02  & $-8{,}5$ & 33,9 \\
+MaxTemp (°C)        & 144.199 & 23,22   & 22,6   & 7,12  & 0,22  & $-4{,}8$ & 48,1 \\
+Temp9am (°C)        & 143.693 & 16,99   & 16,7   & 6,49  & 0,09  & $-7{,}2$ & 40,2 \\
+Temp3pm (°C)        & 141.851 & 21,68   & 21,1   & 6,94  & 0,24  & $-5{,}4$ & 46,7 \\
+Rainfall (mm)       & 142.199 & 2,36    & 0,0    & 8,48  & 9,84  & 0,0    & 371,0 \\
+Evaporation (mm)    & 82.670  & 5,47    & 4,8    & 4,19  & 3,76  & 0,0    & 145,0 \\
+Sunshine (h)        & 75.625  & 7,61    & 8,4    & 3,79  & $-0{,}50$ & 0,0 & 14,5 \\
+WindGustSpeed (km/h)& 135.197 & 40,04   & 39,0   & 13,61 & 0,87  & 6,0    & 135,0 \\
+WindSpeed9am (km/h) & 143.693 & 14,04   & 13,0   & 8,92  & 0,78  & 0,0    & 130,0 \\
+WindSpeed3pm (km/h) & 142.398 & 18,66   & 19,0   & 8,81  & 0,63  & 0,0    & 87,0 \\
+Humidity9am (\%)    & 142.806 & 68,88   & 70,0   & 19,03 & $-0{,}48$ & 0,0 & 100,0 \\
+Humidity3pm (\%)    & 140.953 & 51,54   & 52,0   & 20,80 & 0,03  & 0,0    & 100,0 \\
+Pressure9am (hPa)   & 130.395 & 1017,65 & 1017,6 & 7,11  & $-0{,}10$ & 980,5 & 1041,0 \\
+Pressure3pm (hPa)   & 130.432 & 1015,26 & 1015,2 & 7,04  & $-0{,}05$ & 977,1 & 1039,6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Variable respuesta y datos faltantes.} La Figura~\ref{fig:objetivo}(a) muestra que la respuesta está
+\textbf{desbalanceada}: el 22,4\,\% de los días con dato es seguido por un día de lluvia y el 77,6\,\% no.
+La Figura~\ref{fig:objetivo}(b) muestra que los datos faltantes se concentran en \texttt{Sunshine} (48,0\,\%),
+\texttt{Evaporation} (43,2\,\%), \texttt{Cloud3pm} (40,8\,\%) y \texttt{Cloud9am} (38,4\,\%), y que las
+presiones tienen alrededor de 10\,\% de faltantes. No hay filas duplicadas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_objetivo_faltantes.png}
+\caption{(a) Distribución de la variable respuesta \texttt{RainTomorrow}. (b) Porcentaje de datos faltantes por variable.}
+\label{fig:objetivo}
+\end{figure}
+
+\textbf{Forma de las distribuciones.} La Figura~\ref{fig:distribuciones} muestra tres variables cuantitativas
+representativas. La humedad a las 3 pm es casi simétrica (media 51,5\,\%; mediana 52\,\%), la temperatura
+máxima tiene una leve cola derecha y la lluvia diaria es extremadamente asimétrica, con la mayor parte de la
+masa en 0 mm. En este último caso la mediana describe mejor el día típico que la media.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_distribuciones.png}
+\caption{Histogramas de tres variables cuantitativas con su media y mediana. La lluvia se recorta en el percentil 99 solo para visualizarla; el último tramo acumula los valores mayores.}
+\label{fig:distribuciones}
+\end{figure}
+
+\textbf{Variables cualitativas.} Para las cualitativas se usan frecuencias y gráficos de barras
+(Figura~\ref{fig:cualitativas}). La nubosidad a las 3 pm (ordinal) es \textbf{bimodal}: se concentra en
+cielos casi despejados (1 octa, 17,4\,\%) y casi cubiertos (7 octas, 21,2\,\%), con mediana de 5 octas. La
+dirección de la ráfaga más fuerte (nominal) se reparte de forma bastante pareja entre las 16 direcciones,
+entre 4,8\,\% y 7,3\,\%; la moda es el oeste (W).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_cualitativas.png}
+\caption{Distribución de una variable cualitativa ordinal (nubosidad a las 3 pm) y una nominal (dirección de la ráfaga más fuerte).}
+\label{fig:cualitativas}
+\end{figure}
+
+\textbf{Relaciones entre variables.} La matriz de correlaciones (Figura~\ref{fig:correlacion}) revela grupos de
+variables \textbf{redundantes}: \texttt{MaxTemp}--\texttt{Temp3pm} ($r = 0{,}98$),
+\texttt{Pressure9am}--\texttt{Pressure3pm} ($r = 0{,}96$) y \texttt{MinTemp}--\texttt{Temp9am} ($r = 0{,}90$).
+Las horas de sol se relacionan inversamente con la nubosidad ($r \approx -0{,}70$) y con la humedad de la
+tarde ($r = -0{,}63$). Respecto de la respuesta (última fila), las asociaciones lineales más fuertes son
+\texttt{Humidity3pm} ($r = 0{,}45$), \texttt{Sunshine} ($r = -0{,}45$) y \texttt{Cloud3pm} ($r = 0{,}38$).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{fig_correlacion.png}
+\caption{Matriz de correlaciones de Pearson entre variables numéricas, incluida \texttt{RainTomorrow} codificada como 0/1 (correlación punto-biserial). Para \texttt{Cloud*}, que son ordinales, se usa como aproximación exploratoria.}
+\label{fig:correlacion}
+\end{figure}
+
+% =====================================================================
+\section{Estimación puntual e intervalos de confianza}
+\guia{(15 pts, ID1.3) Utilicen métodos de estimación puntual e intervalos de confianza para determinar parámetros poblacionales relevantes del conjunto de datos, interpretando los resultados.}
+
+Se estimaron cuatro parámetros poblacionales con un nivel de confianza del 95\,\%. Se usó la aproximación
+normal que justifica el Teorema Central del Límite: $\bar{x} \pm z_{0{,}975}\, s/\sqrt{n}$ para las medias y
+$\hat{p} \pm z_{0{,}975}\sqrt{\hat{p}(1-\hat{p})/n}$ para la proporción, con $z_{0{,}975} = 1{,}96$.
+Cada estimación usa los valores observados de la variable, sin imputar (Tabla~\ref{tab:ic}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Estimación puntual e intervalos de confianza al 95\,\%.}
+\label{tab:ic}
+\begin{tabular}{lrrl}
+\toprule
+\textbf{Parámetro} & \textbf{$n$} & \textbf{Estimación} & \textbf{IC 95\,\%} \\
+\midrule
+Proporción de días seguidos de lluvia ($p$) & 142.193 & 0,2242 & [0,2220;\ 0,2263] \\
+Humedad media a las 3 pm (\%)               & 140.953 & 51,54  & [51,43;\ 51,65] \\
+Temperatura máxima media (°C)               & 144.199 & 23,22  & [23,18;\ 23,26] \\
+Lluvia diaria media (mm)                    & 142.199 & 2,36   & [2,32;\ 2,40] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Interpretación.} Con un 95\,\% de confianza, la probabilidad de que un día cualquiera sea seguido por
+un día de lluvia está entre 22,2\,\% y 22,6\,\%. Esa es la \textit{tasa base} contra la que habrá que comparar
+cualquier modelo predictivo. Los intervalos son muy estrechos por el gran tamaño muestral: la humedad media a
+las 3 pm se ubica entre 51,4\,\% y 51,6\,\%, y la temperatura máxima media entre 23,18 y 23,26\,°C. En la
+lluvia diaria la media (2,36 mm) es poco representativa del día típico, porque la mediana es 0. Aun así, con
+más de 140.000 observaciones el TCL garantiza que la \textit{media muestral} sea aproximadamente normal, de
+modo que el intervalo sigue siendo válido pese a la fuerte asimetría.
+
+Hay una salvedad: las fórmulas suponen observaciones independientes. Aquí son series diarias de las mismas
+estaciones, con dependencia temporal y espacial, por lo que los errores estándar probablemente están
+subestimados y la amplitud real de los intervalos sería algo mayor. Además, estos parámetros describen a las
+49 estaciones del conjunto en el período 2007--2017, no a todo el territorio australiano.
+
+% =====================================================================
+\section{Aplicación de una prueba de hipótesis}
+\guia{(15 pts, ID1.4) Apliquen al menos una prueba de hipótesis básica, seleccionando el procedimiento adecuado según el tipo de variable y el nivel de significancia definido.}
+
+Se aplicaron tres pruebas, cada una elegida según el tipo de variables involucradas, todas con nivel de
+significancia $\alpha = 0{,}05$. La Tabla~\ref{tab:pruebas} resume los resultados.
+
+\subsection{Prueba \textit{t} de Welch: humedad según lluvia al día siguiente}
+¿La humedad a las 3 pm difiere entre los días que preceden a lluvia y los que no? Se comparan las medias de una
+variable cuantitativa entre dos grupos independientes de distinto tamaño (30.913 y 107.670 días) y distinta
+varianza, por lo que el procedimiento adecuado es la \textbf{prueba \textit{t} de Welch}, que no asume
+varianzas iguales:
+\[
+H_0:\ \mu_{\text{Yes}} = \mu_{\text{No}} \qquad \text{vs.} \qquad H_1:\ \mu_{\text{Yes}} \neq \mu_{\text{No}}.
+\]
+Las medias muestrales son 68,8\,\% (días seguidos de lluvia) y 46,5\,\% (días sin lluvia al día siguiente).
+El estadístico es $t = 182{,}6$, con $p < 0{,}0001$, por lo que se \textbf{rechaza $H_0$}. El tamaño del
+efecto es \textbf{grande} (\textit{d} de Cohen $= 1{,}20$): la diferencia de 22,3 puntos equivale a más de una
+desviación estándar. La Figura~\ref{fig:humedad} muestra que las cajas de ambos grupos apenas se superponen.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_humedad_objetivo.png}
+\caption{Humedad a las 3 pm según \texttt{RainTomorrow}. Las cajas muestran el rango intercuartílico, la línea la mediana y el rombo la media.}
+\label{fig:humedad}
+\end{figure}
+
+\subsection{Prueba \textit{z} de dos proporciones: persistencia de la lluvia}
+¿La probabilidad de lluvia mañana es distinta si hoy llovió? Se comparan dos proporciones de grupos
+independientes con muestras grandes, por lo que se usa la \textbf{prueba \textit{z} de dos proporciones}:
+\[
+H_0:\ p_{\text{llovió hoy}} = p_{\text{no llovió hoy}} \qquad \text{vs.} \qquad H_1:\ p_{\text{llovió hoy}} \neq p_{\text{no llovió hoy}}.
+\]
+Cuando llovió hoy ($n = 31.455$), la proporción de días seguidos de lluvia es 46,4\,\%. Cuando no llovió
+($n = 109.332$), es 15,2\,\%. La diferencia de 31,2 puntos porcentuales (IC 95\,\%: [30,6;\ 31,8]) es
+significativa ($z = 117{,}5$; $p < 0{,}0001$), por lo que se \textbf{rechaza $H_0$}. En términos de riesgo
+relativo, la probabilidad de lluvia mañana es \textbf{3,1 veces mayor} si hoy llovió.
+
+\subsection{Prueba $\chi^2$ de independencia: estación del año}
+¿La lluvia al día siguiente depende de la estación del año? Ambas variables son cualitativas, por lo que se
+aplica la \textbf{prueba $\chi^2$ de independencia}. La estación se derivó de \texttt{Date} según el
+calendario del hemisferio sur (verano: diciembre a febrero).
+
+$H_0$: \texttt{RainTomorrow} es independiente de la estación; $H_1$: existe asociación.
+
+El resultado es $\chi^2 = 404{,}8$ con 3 grados de libertad y $p < 0{,}0001$, por lo que se \textbf{rechaza
+$H_0$}. Sin embargo, la asociación es \textbf{débil} (V de Cramér $= 0{,}05$). Como muestra la
+Figura~\ref{fig:estacion}, el invierno es la estación más lluviosa (26,1\,\%) y el verano la menos lluviosa
+(20,3\,\%), una diferencia moderada frente a la tasa global de 22,4\,\%.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_tasa_estacion.png}
+\caption{Proporción de días seguidos de lluvia por estación del año (hemisferio sur), con la tasa global como referencia.}
+\label{fig:estacion}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Resumen de las pruebas de hipótesis ($\alpha = 0{,}05$).}
+\label{tab:pruebas}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrll}
+\toprule
+\textbf{Pregunta} & \textbf{Prueba} & \textbf{Estadístico} & \textbf{Valor $p$} & \textbf{Tamaño del efecto} & \textbf{Decisión} \\
+\midrule
+Humedad 3 pm vs. \texttt{RainTomorrow} & \textit{t} de Welch & $t = 182{,}6$ & $< 0{,}0001$ & $d = 1{,}20$ (grande) & Rechazar $H_0$ \\
+\texttt{RainToday} vs. \texttt{RainTomorrow} & \textit{z} dos prop. & $z = 117{,}5$ & $< 0{,}0001$ & RR $= 3{,}1$ & Rechazar $H_0$ \\
+Estación vs. \texttt{RainTomorrow} & $\chi^2$ indep. & $\chi^2 = 404{,}8$ & $< 0{,}0001$ & $V = 0{,}05$ (débil) & Rechazar $H_0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las tres pruebas rechazan $H_0$, pero con más de 100.000 observaciones casi cualquier diferencia resulta
+estadísticamente significativa. Por eso el \textbf{tamaño del efecto} es la medida que permite jerarquizar:
+la humedad y la lluvia del día discriminan con fuerza, mientras que la estación aporta una señal débil.
+
+% =====================================================================
+\section{Documentación de procedimientos y resultados}
+\guia{(15 pts) Documenten de forma clara, ordenada y completa los procedimientos estadísticos aplicados y los resultados obtenidos, de manera que el análisis sea trazable.}
+
+Todo el análisis se realizó en \textbf{Python} con \texttt{pandas}, \texttt{numpy}, \texttt{scipy} y
+\texttt{matplotlib}, con semilla 42. El repositorio del proyecto está organizado para que el análisis sea
+reproducible:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{data/raw/weatherAUS.csv}: datos originales, sin modificar.
+  \item \texttt{src/utilidades.py}: funciones reutilizables de carga, clasificación de variables, estadística
+        descriptiva, intervalos de confianza, pruebas de hipótesis y gráficos.
+  \item \texttt{F1/F1\_analisis\_dataset.ipynb}: cuaderno con el análisis completo, en el mismo orden de este
+        informe, que genera todas las tablas y figuras.
+  \item \texttt{F1/informe/}: este informe en \LaTeX\ y las figuras exportadas por el cuaderno.
+\end{itemize}
+
+Los procedimientos aplicados fueron:
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Descriptiva:} clasificación de cada variable según su tipo estadístico; media, mediana,
+        desviación estándar, coeficiente de asimetría, mínimo y máximo para las cuantitativas; frecuencias
+        absolutas y relativas para las cualitativas; histogramas, gráficos de barras y matriz de correlaciones
+        de Pearson.
+  \item \textbf{Estimación:} intervalos de confianza al 95\,\% con aproximación normal,
+        $\bar{x} \pm z_{0{,}975}\,s/\sqrt{n}$ para medias y el intervalo de Wald para la proporción
+        (funciones \texttt{ic\_media} e \texttt{ic\_proporcion}).
+  \item \textbf{Pruebas de hipótesis:} \textit{t} de Welch (\texttt{scipy.stats.ttest\_ind},
+        \texttt{equal\_var=False}) con \textit{d} de Cohen; prueba \textit{z} de dos proporciones con proporción
+        combinada, riesgo relativo e IC de la diferencia; $\chi^2$ de independencia
+        (\texttt{scipy.stats.chi2\_contingency}) con V de Cramér. Todas con $\alpha = 0{,}05$.
+  \item \textbf{Datos faltantes:} en esta fase no se imputaron. Cada cálculo usa los casos con dato en las
+        variables involucradas, y su tamaño muestral se reporta junto a cada resultado.
+\end{itemize}
+
+% =====================================================================
+\section{Interpretación preliminar de resultados}
+\guia{(15 pts) Presenten interpretaciones preliminares claras y coherentes, vinculando los resultados obtenidos con el problema de decisión bajo incertidumbre.}
+
+Para decidir si mañana lloverá, el punto de partida es la \textbf{tasa base}: sin otra información, la
+probabilidad de lluvia al día siguiente es cercana al 22\,\%. Por eso, siempre predecir ``no lloverá''
+acertaría casi el 78\,\% de las veces sin aportar valor. Cualquier modelo posterior debe evaluarse con métricas
+sensibles a la clase minoritaria (sensibilidad, precisión, F1 o AUC), no solo con la exactitud.
+
+Los resultados identifican las condiciones del día que más modifican esa probabilidad. La \textbf{humedad de la
+tarde} es la señal más fuerte (efecto grande, $d = 1{,}20$), seguida por la \textbf{persistencia}: si hoy
+llovió, el riesgo de lluvia mañana se triplica (46\,\% frente a 15\,\%). La nubosidad, la menor insolación y la
+baja presión apuntan en la misma dirección, coherente con el paso de sistemas frontales. La estación del año y
+la dirección del viento aportan información adicional pero débil.
+
+Para las fases siguientes quedan tres consideraciones:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Multicolinealidad:} temperaturas y presiones medidas en distintos horarios son casi redundantes
+        ($r$ entre 0,90 y 0,98), por lo que conviene seleccionar una variable de cada grupo o resumirlas.
+  \item \textbf{Datos faltantes:} justo algunas de las variables más informativas (\texttt{Sunshine},
+        \texttt{Cloud*}) tienen entre 38\,\% y 48\,\% de faltantes. La estrategia de imputación, y si el
+        faltante depende de la estación meteorológica, será decisiva.
+  \item \textbf{Dependencia temporal y espacial:} las observaciones no son independientes, por lo que la
+        validación de modelos deberá respetar el orden temporal y la agrupación por estación.
+\end{enumerate}
+Son hipótesis de trabajo preliminares que las evaluaciones posteriores deberán confirmar.
+
+% =====================================================================
+\section{Presentación formal del informe}
+\guia{(15 pts) Verifiquen redacción formal, uso adecuado de lenguaje estadístico y cumplimiento del formato solicitado antes de subir el PDF a Canvas.}
+
+El informe se redactó en un registro formal, con lenguaje estadístico preciso (estimación puntual, intervalo de
+confianza, nivel de significancia, valor $p$, tamaño del efecto) y siguiendo la estructura de la plantilla del
+curso. Las tablas y figuras están numeradas y se citan en el texto. Antes de la entrega, el equipo debe
+completar los datos de la portada (integrantes, docente y fecha) y exportar el documento a PDF para subirlo a
+Canvas.
+
+% =====================================================================
+\section{Participación en el foro}
+\label{sec:foro}
+
+La actividad contempla publicar la ficha descriptiva en el foro de la semana y comentar al menos dos
+publicaciones de otros grupos.
+
+\subsection{Ficha descriptiva}
+\label{sec:ficha}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Ficha descriptiva del conjunto de datos.}
+\label{tab:ficha}
+\begin{tabular}{@{}>{\bfseries}p{3.4cm}p{11.6cm}@{}}
+\toprule
+Conjunto de datos & \textit{Rain in Australia} (\texttt{weatherAUS.csv}), Bureau of Meteorology de Australia, vía Kaggle. \\
+Problema & Clasificación binaria: predecir si lloverá mañana (más de 1 mm) a partir de las observaciones del día actual. \\
+Unidad de observación & Un día en una estación meteorológica. \\
+Tamaño y cobertura & 145.460 observaciones $\times$ 23 variables; 49 estaciones; nov-2007 a jun-2017. \\
+Variable respuesta & \texttt{RainTomorrow}: cualitativa dicotómica (Yes/No); 22,4\,\% Yes; 2,2\,\% faltante. \\
+\midrule
+Cuantitativas continuas (14) & \texttt{MinTemp}, \texttt{MaxTemp}, \texttt{Temp9am}, \texttt{Temp3pm} (°C); \texttt{Rainfall}, \texttt{Evaporation} (mm); \texttt{Sunshine} (h); \texttt{WindGustSpeed}, \texttt{WindSpeed9am}, \texttt{WindSpeed3pm} (km/h); \texttt{Humidity9am}, \texttt{Humidity3pm} (\%); \texttt{Pressure9am}, \texttt{Pressure3pm} (hPa). \\
+Cualitativas ordinales (2) & \texttt{Cloud9am}, \texttt{Cloud3pm} (octas 0--8; 9 = cielo no visible). \\
+Cualitativas nominales (4) & \texttt{Location} (49 categorías); \texttt{WindGustDir}, \texttt{WindDir9am}, \texttt{WindDir3pm} (16 direcciones). \\
+Dicotómica explicativa (1) & \texttt{RainToday} (Yes/No; derivada de \texttt{Rainfall} $>$ 1 mm). \\
+Temporal (1) & \texttt{Date}. \\
+\midrule
+Relaciones con la respuesta & Positivas: \texttt{Humidity3pm} ($r = 0{,}45$), \texttt{Cloud3pm} (0,38), \texttt{Cloud9am} (0,32), \texttt{Rainfall} (0,24), \texttt{WindGustSpeed} (0,23). Negativas: \texttt{Sunshine} ($-0{,}45$), \texttt{Pressure9am} ($-0{,}25$), \texttt{Temp3pm} ($-0{,}19$). \texttt{RainToday}: 46\,\% vs.\ 15\,\% de lluvia mañana. \texttt{Location}: entre 7\,\% y 37\,\% según la estación. \\
+Relaciones entre explicativas & Temperaturas entre sí ($r$ de 0,71 a 0,98); presiones 9 am/3 pm (0,96); \texttt{Sunshine} con \texttt{Cloud*} ($\approx -0{,}70$) y con \texttt{Humidity3pm} ($-0{,}63$); ráfaga con velocidad del viento (0,61--0,69). \\
+Calidad de datos & Faltantes altos en \texttt{Sunshine} (48\,\%), \texttt{Evaporation} (43\,\%) y \texttt{Cloud*} (38--41\,\%); sin duplicados; \texttt{Rainfall} muy asimétrica (63\,\% de ceros). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Aporte inicial}
+\textit{Asunto: Ficha descriptiva -- Rain in Australia.}
+
+\textit{Compartimos nuestra aproximación inicial. Trabajamos con 145.460 observaciones diarias de 49 estaciones
+meteorológicas australianas (2007--2017), con el objetivo de predecir si lloverá mañana. Lo más interesante de
+la exploración fue: (1) el conjunto mezcla variables continuas, ordinales (nubosidad en octas), nominales
+(estación y direcciones del viento, que son circulares) y una temporal, así que el preprocesamiento tendrá que
+codificar categorías además de tratar faltantes; (2) las variables más informativas, como la humedad de la
+tarde, las horas de sol y la nubosidad, son justamente las que tienen más faltantes, hasta 48\,\%; y (3) la
+lluvia ``persiste'': si hoy llovió, la probabilidad de lluvia mañana pasa de 15\,\% a 46\,\% ($p < 0{,}0001$).
+Dejamos una pregunta para discutir: como las observaciones son series diarias de las mismas estaciones, no son
+independientes. ¿Cómo lo están abordando quienes tienen datos temporales o agrupados al calcular intervalos de
+confianza o al validar modelos?}
+
+\subsection{Comentarios a otros grupos}
+\textbf{Comentario 1} (a «grupo / dataset»): \resp
+\textbf{Comentario 2} (a «grupo / dataset»): \resp
+
+% =====================================================================
+\begin{thebibliography}{9}
+\bibitem{kaggle} Kaggle. \textit{Rain in Australia} [conjunto de datos]. \url{https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package}
+\bibitem{bom} Bureau of Meteorology, Australian Government. \textit{Climate Data Online}. \url{http://www.bom.gov.au/climate/data/}
+\bibitem{scipy} Virtanen, P. \textit{et al.} (2020). SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. \textit{Nature Methods}, 17, 261--272.
+\bibitem{pandas} McKinney, W. (2010). Data Structures for Statistical Computing in Python. \textit{Proc. 9th Python in Science Conf.}, 56--61.
+\bibitem{welch} Welch, B. L. (1947). The generalization of ``Student's'' problem when several different population variances are involved. \textit{Biometrika}, 34(1--2), 28--35.
+\end{thebibliography}
+
+\end{document}
