@@ -4,6 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 # Diccionario de variables (fuente: Bureau of Meteorology, vía Kaggle)
 # ---------------------------------------------------------------------------
@@ -63,15 +64,6 @@ def cargar_inventario(ruta=None):
         ruta = localizar_raiz() / "data" / "raw" / ARCHIVO_DATASET
     return pd.read_csv(ruta, encoding="utf-8-sig", low_memory=False)
 
-
-def describir_estructura(df):
-    """Devuelve nombres y tipos inferidos; no modifica el DataFrame."""
-    return pd.DataFrame({
-        "variable": df.columns,
-        "tipo_inferido": [str(tipo) for tipo in df.dtypes],
-    })
-
-
 def clasificar_variables(df, diccionario=DICCIONARIO_VARIABLES, objetivo=VARIABLE_OBJETIVO):
     """Tabla con descripción, unidad, tipo estadístico, rol, % de faltantes y n.º de valores distintos."""
     filas = []
@@ -91,7 +83,7 @@ def clasificar_variables(df, diccionario=DICCIONARIO_VARIABLES, objetivo=VARIABL
             "tipo_estadistico": tipo,
             "grupo": grupo,
             "rol": rol,
-            "pct_faltantes": round(df[col].isna().mean() * 100, 1),
+            "porcentaje_faltante": round(df[col].isna().mean() * 100, 1),
             "valores_distintos": df[col].nunique(),
         })
     return pd.DataFrame(filas)
@@ -186,3 +178,245 @@ def graficar_correlacion_objetivo(df, objetivo=VARIABLE_OBJETIVO, ax=None):
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="x", alpha=0.3)
     return ax
+
+
+# ---------------------------------------------------------------------------
+# Estilo y exportación de figuras
+# ---------------------------------------------------------------------------
+COLOR_PRINCIPAL = "#2b6cb0"   # serie principal / clase "No"
+COLOR_ACENTO = "#c05621"      # clase "Yes" (lluvia) / valores negativos
+COLOR_REFERENCIA = "#555555"  # líneas de referencia (media global, cero)
+
+ESTACIONES_AUSTRALES = {12: "Verano", 1: "Verano", 2: "Verano",
+                        3: "Otoño", 4: "Otoño", 5: "Otoño",
+                        6: "Invierno", 7: "Invierno", 8: "Invierno",
+                        9: "Primavera", 10: "Primavera", 11: "Primavera"}
+ORDEN_ESTACIONES = ["Verano", "Otoño", "Invierno", "Primavera"]
+
+
+def estacion_del_anio(fechas):
+    """Estación del año (hemisferio sur) a partir de una serie de fechas."""
+    meses = pd.to_datetime(fechas).dt.month
+    return pd.Categorical(meses.map(ESTACIONES_AUSTRALES), categories=ORDEN_ESTACIONES, ordered=True)
+
+
+def guardar_figura(fig, nombre, carpeta):
+    """Guarda la figura como PNG (200 dpi) en `carpeta`, creándola si no existe."""
+    carpeta = Path(carpeta)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta = carpeta / f"{nombre}.png"
+    fig.savefig(ruta, dpi=200, bbox_inches="tight")
+    return ruta
+
+
+def _estilo_ejes(ax):
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="x", alpha=0.3)
+    ax.set_axisbelow(True)
+
+
+# ---------------------------------------------------------------------------
+# Estadística descriptiva
+# ---------------------------------------------------------------------------
+def resumen_descriptivo(df):
+    """Media, mediana, desviación estándar, coeficiente de variación, asimetría, mínimo y máximo."""
+    num = df.select_dtypes("number")
+    tabla = pd.DataFrame({
+        "n": num.count(),
+        "media": num.mean(),
+        "mediana": num.median(),
+        "desv_est": num.std(),
+        "cv_%": num.std() / num.mean().abs() * 100,
+        "asimetria": num.skew(),
+        "minimo": num.min(),
+        "maximo": num.max(),
+    })
+    return tabla.round(2)
+
+
+def frecuencias(serie, orden=None):
+    """Tabla de frecuencia absoluta y relativa (%) de una variable cualitativa, sin contar NaN."""
+    conteo = serie.value_counts()
+    if orden is not None:
+        conteo = conteo.reindex(orden)
+    return pd.DataFrame({"n": conteo, "%": (conteo / conteo.sum() * 100).round(1)})
+
+
+def graficar_objetivo_y_faltantes(df, objetivo=VARIABLE_OBJETIVO):
+    """(a) Distribución de la variable objetivo. (b) % de datos faltantes por variable."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5), gridspec_kw={"width_ratios": [1, 1.3]})
+
+    conteo = df[objetivo].value_counts().reindex(["No", "Yes"])
+    total = conteo.sum()
+    ax1.barh(["No llueve (No)", "Llueve (Yes)"], conteo.values,
+             color=[COLOR_PRINCIPAL, COLOR_ACENTO], height=0.5)
+    ax1.invert_yaxis()
+    for i, v in enumerate(conteo.values):
+        ax1.text(v + total * 0.01, i, f"{v:,}  ({v / total:.1%})".replace(",", "."), va="center", fontsize=9)
+    ax1.set_xlim(0, conteo.max() * 1.3)
+    ax1.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v / 1000:.0f} mil" if v else "0"))
+    ax1.set_xlabel("Frecuencia")
+    ax1.set_title(f"(a) Distribución de {objetivo}", loc="left")
+    _estilo_ejes(ax1)
+
+    faltantes = (df.isna().mean() * 100).loc[lambda s: s > 0].sort_values()
+    ax2.barh(faltantes.index, faltantes.values, color=COLOR_PRINCIPAL, height=0.6)
+    for i, v in enumerate(faltantes.values):
+        ax2.text(v + 0.5, i, f"{v:.1f}%", va="center", fontsize=8)
+    ax2.set_xlim(0, faltantes.max() * 1.15)
+    ax2.set_xlabel("% de datos faltantes")
+    ax2.set_title("(b) Datos faltantes por variable", loc="left")
+    ax2.tick_params(axis="y", labelsize=8)
+    _estilo_ejes(ax2)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_distribuciones(df, variables, titulos=None, recorte=0.99, bins=40):
+    """Histogramas de variables cuantitativas con línea de media y mediana.
+
+    Las variables muy asimétricas se recortan en el percentil `recorte` solo para visualizar.
+    """
+    titulos = titulos or variables
+    fig, axes = plt.subplots(1, len(variables), figsize=(4.3 * len(variables), 3.8))
+    for ax, var, titulo in zip(np.atleast_1d(axes), variables, titulos):
+        x = df[var].dropna()
+        if abs(x.skew()) > 2:
+            x = x.clip(upper=x.quantile(recorte))
+            titulo = f"{titulo} (≤ P{int(recorte * 100)})"
+        ax.hist(x, bins=bins, color=COLOR_PRINCIPAL, alpha=0.75, edgecolor="white", linewidth=0.5)
+        ax.axvline(df[var].mean(), color=COLOR_ACENTO, linestyle="--", linewidth=1.5,
+                   label=f"media = {df[var].mean():.1f}")
+        ax.axvline(df[var].median(), color=COLOR_REFERENCIA, linestyle=":", linewidth=1.5,
+                   label=f"mediana = {df[var].median():.1f}")
+        ax.set_title(titulo, loc="left", fontsize=10)
+        ax.legend(fontsize=8, frameon=False)
+        ax.spines[["top", "right"]].set_visible(False)
+    np.atleast_1d(axes)[0].set_ylabel("Frecuencia")
+    fig.tight_layout()
+    return fig
+
+
+def graficar_frecuencias(df, variables, titulos=None, ordenes=None):
+    """Gráficos de barras (frecuencia relativa) para variables cualitativas."""
+    titulos = titulos or variables
+    ordenes = ordenes or [None] * len(variables)
+    fig, axes = plt.subplots(1, len(variables), figsize=(5.5 * len(variables), 3.8))
+    for ax, var, titulo, orden in zip(np.atleast_1d(axes), variables, titulos, ordenes):
+        tabla = frecuencias(df[var], orden)
+        etiquetas = [str(int(i)) if isinstance(i, float) else str(i) for i in tabla.index]
+        ax.bar(etiquetas, tabla["%"], color=COLOR_PRINCIPAL, width=0.7)
+        ax.set_title(titulo, loc="left", fontsize=10)
+        ax.set_ylabel("% de observaciones")
+        ax.tick_params(axis="x", labelsize=8, rotation=90 if len(tabla) > 10 else 0)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(axis="y", alpha=0.3)
+        ax.set_axisbelow(True)
+    fig.tight_layout()
+    return fig
+
+
+# ---------------------------------------------------------------------------
+# Estimación puntual e intervalos de confianza
+# ---------------------------------------------------------------------------
+def ic_media(serie, confianza=0.95):
+    """IC para la media con aproximación normal (TCL): x̄ ± z·s/√n. Ignora NaN."""
+    x = serie.dropna()
+    n, media, s = len(x), x.mean(), x.std(ddof=1)
+    z = stats.norm.ppf(1 - (1 - confianza) / 2)
+    ee = s / np.sqrt(n)
+    return {"parametro": f"Media de {serie.name}", "n": n, "estimacion": media,
+            "error_estandar": ee, "li": media - z * ee, "ls": media + z * ee}
+
+
+def ic_proporcion(exitos, n, confianza=0.95, nombre="Proporción"):
+    """IC para una proporción con aproximación normal (Wald): p̂ ± z·√(p̂(1−p̂)/n)."""
+    p = exitos / n
+    z = stats.norm.ppf(1 - (1 - confianza) / 2)
+    ee = np.sqrt(p * (1 - p) / n)
+    return {"parametro": nombre, "n": n, "estimacion": p,
+            "error_estandar": ee, "li": p - z * ee, "ls": p + z * ee}
+
+
+# ---------------------------------------------------------------------------
+# Pruebas de hipótesis
+# ---------------------------------------------------------------------------
+def prueba_t_welch(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("Yes", "No"), alfa=0.05):
+    """t de Welch (varianzas distintas) para comparar la media de `variable` entre dos grupos.
+
+    Incluye la d de Cohen (con desviación estándar combinada) como tamaño del efecto.
+    """
+    a = df.loc[df[grupo] == niveles[0], variable].dropna()
+    b = df.loc[df[grupo] == niveles[1], variable].dropna()
+    t, p = stats.ttest_ind(a, b, equal_var=False)
+    s_comb = np.sqrt(((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2))
+    return {"variable": variable, f"n_{niveles[0]}": len(a), f"n_{niveles[1]}": len(b),
+            f"media_{niveles[0]}": a.mean(), f"media_{niveles[1]}": b.mean(),
+            "diferencia": a.mean() - b.mean(), "t": t, "p_valor": p,
+            "d_cohen": (a.mean() - b.mean()) / s_comb, "rechaza_H0": p < alfa}
+
+
+def prueba_chi2(x, y, alfa=0.05):
+    """Prueba χ² de independencia entre dos variables cualitativas, con V de Cramér."""
+    tabla = pd.crosstab(x, y)
+    chi2, p, gl, _ = stats.chi2_contingency(tabla, correction=False)
+    k = min(tabla.shape) - 1
+    v = np.sqrt(chi2 / (tabla.to_numpy().sum() * k))
+    return {"chi2": chi2, "gl": gl, "p_valor": p, "v_cramer": v, "rechaza_H0": p < alfa,
+            "n": int(tabla.to_numpy().sum())}
+
+
+def prueba_z_dos_proporciones(exitos1, n1, exitos2, n2, alfa=0.05):
+    """Prueba z bilateral para H0: p1 = p2 (proporción combinada), con riesgo relativo e IC de p1 − p2."""
+    p1, p2 = exitos1 / n1, exitos2 / n2
+    p_comb = (exitos1 + exitos2) / (n1 + n2)
+    z = (p1 - p2) / np.sqrt(p_comb * (1 - p_comb) * (1 / n1 + 1 / n2))
+    p = 2 * stats.norm.sf(abs(z))
+    ee_dif = np.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)
+    zc = stats.norm.ppf(1 - alfa / 2)
+    return {"p1": p1, "p2": p2, "diferencia": p1 - p2,
+            "ic_dif_li": p1 - p2 - zc * ee_dif, "ic_dif_ls": p1 - p2 + zc * ee_dif,
+            "riesgo_relativo": p1 / p2, "z": z, "p_valor": p, "rechaza_H0": p < alfa}
+
+
+def graficar_caja_por_grupo(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("No", "Yes"), etiqueta=None):
+    """Diagramas de caja de `variable` para cada nivel del grupo, con la media marcada."""
+    datos = [df.loc[df[grupo] == n, variable].dropna() for n in niveles]
+    fig, ax = plt.subplots(figsize=(7, 4))
+    caja = ax.boxplot(datos, tick_labels=[f"{grupo} = {n}" for n in niveles], vert=False,
+                      widths=0.5, patch_artist=True, showfliers=False,
+                      medianprops={"color": "black"})
+    for parche, color in zip(caja["boxes"], [COLOR_PRINCIPAL, COLOR_ACENTO]):
+        parche.set_facecolor(color)
+        parche.set_alpha(0.6)
+    for i, d in enumerate(datos, start=1):
+        ax.plot(d.mean(), i, marker="D", color="black", markersize=6)
+        ax.text(d.mean(), i + 0.33, f"media = {d.mean():.1f}", ha="center", fontsize=9)
+    ax.set_xlabel(etiqueta or variable)
+    ax.set_title(f"{etiqueta or variable} según {grupo} (◆ = media; sin valores atípicos)", loc="left", fontsize=10)
+    _estilo_ejes(ax)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_tasa_por_categoria(df, categoria, objetivo=VARIABLE_OBJETIVO, orden=None, titulo=None):
+    """Proporción de `objetivo` = Yes por categoría, con la tasa global como referencia."""
+    y = objetivo_binario(df, objetivo)
+    tasa = y.groupby(categoria, observed=True).mean().mul(100)
+    if orden is not None:
+        tasa = tasa.reindex(orden)
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.bar(tasa.index.astype(str), tasa.values, color=COLOR_PRINCIPAL, width=0.6)
+    for i, v in enumerate(tasa.values):
+        ax.text(i, v - 1.2, f"{v:.1f}%", ha="center", va="top", fontsize=9, color="white", fontweight="bold")
+    global_ = y.mean() * 100
+    ax.axhline(global_, color=COLOR_ACENTO, linestyle="--", linewidth=1.5, label=f"tasa global = {global_:.1f}%")
+    ax.set_ylabel(f"% con {objetivo} = Yes")
+    ax.set_ylim(0, tasa.max() * 1.2)
+    ax.set_title(titulo or f"Tasa de {objetivo} = Yes por categoría", loc="left", fontsize=10)
+    ax.legend(frameon=False, loc="upper right")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", alpha=0.3)
+    ax.set_axisbelow(True)
+    fig.tight_layout()
+    return fig
