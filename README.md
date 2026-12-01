@@ -45,8 +45,9 @@ proyecto-grupo3-mcdi501/
 │   ├── graficos.py                 # gráficos y exportación de figuras
 │   └── reportes.py                 # exportación de tablas y cifras al informe LaTeX
 ├── notebooks/
-│   ├── F1_analisis_dataset.ipynb   # Formativa 1: EDA e inferencia
-│   └── S1_analisis_exploratorio_inferencial.ipynb   # Sumativa 1
+│   └── S1/                         # Fase 2
+│       ├── F1_analisis_dataset.ipynb                    # Formativa 1: EDA e inferencia
+│       └── S1_analisis_exploratorio_inferencial.ipynb   # Sumativa 1
 ├── resultados/
 │   ├── figuras/                    # figuras exportadas por los notebooks
 │   ├── tablas/                     # tablas exportadas (.tex) que el informe incluye con \input
@@ -173,7 +174,7 @@ busca en `data/raw/`, luego junto al notebook y, si no está, se descarga desde 
 (requiere que sea público).
 
 ```bash
-python scripts/generar_notebook_autocontenido.py notebooks/S1_analisis_exploratorio_inferencial.ipynb
+python scripts/generar_notebook_autocontenido.py notebooks/S1/S1_analisis_exploratorio_inferencial.ipynb
 # → entregas/S1_analisis_exploratorio_inferencial_autocontenido.ipynb (sin salidas)
 ```
 
@@ -188,5 +189,5 @@ cp S1_*_autocontenido.ipynb <repo>/entregas/
 
 | Evaluación | Foco | Carpeta |
 | --- | --- | --- |
-| Formativa 1 | EDA e inferencia: descriptiva, intervalos de confianza y pruebas de hipótesis | [`notebooks/F1_analisis_dataset.ipynb`](notebooks/F1_analisis_dataset.ipynb) |
-| Sumativa 1 | Informe técnico: calidad de datos, EDA, IC (con ajuste por autocorrelación) y pruebas de hipótesis | [`notebooks/S1_analisis_exploratorio_inferencial.ipynb`](notebooks/S1_analisis_exploratorio_inferencial.ipynb) |
+| Formativa 1 | EDA e inferencia: descriptiva, intervalos de confianza y pruebas de hipótesis | [`notebooks/S1/F1_analisis_dataset.ipynb`](notebooks/S1/F1_analisis_dataset.ipynb) |
+| Sumativa 1 | Informe técnico: calidad de datos, EDA, IC (con ajuste por autocorrelación) y pruebas de hipótesis | [`notebooks/S1/S1_analisis_exploratorio_inferencial.ipynb`](notebooks/S1/S1_analisis_exploratorio_inferencial.ipynb) |

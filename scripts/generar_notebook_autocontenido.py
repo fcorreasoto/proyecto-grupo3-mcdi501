@@ -6,7 +6,7 @@ la carpeta `src/` junto al notebook, de modo que el resto del notebook queda id�
 evaluador puede leer todo el código sin abrir el repositorio.
 
 Uso (desde la raíz del repositorio):
-    python scripts/generar_notebook_autocontenido.py notebooks/S1_analisis_exploratorio_inferencial.ipynb
+    python scripts/generar_notebook_autocontenido.py notebooks/S1/S1_analisis_exploratorio_inferencial.ipynb
 
 Escribe entregas/<nombre>_autocontenido.ipynb (sin salidas). Para incluir las salidas, ejecutarlo
 después en una carpeta aislada (ver README, sección "Entrega").

@@ -1,11 +1,18 @@
-"""Gráficos del proyecto. Todas las funciones devuelven la figura (`fig`) para poder guardarla."""
+"""Gráficos del proyecto. Todas las funciones devuelven la figura (`fig`) para poder guardarla.
+
+Se usa seaborn donde simplifica el código (histogramas, frecuencias, cajas, mapa de calor) y matplotlib
+directo donde se necesita control fino. Las barras con IC 95 % usan matplotlib a propósito: grafican el
+IC de Wald calculado en `estadistica.tasa_con_ic` (el mismo que reportan las tablas), no el IC por
+bootstrap que calcularía seaborn.
+"""
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+import seaborn as sns
 
 from src.config import CARPETA_FIGURAS, VARIABLE_OBJETIVO
-from src.estadistica import frecuencias, tasa_con_ic
+from src.estadistica import tasa_con_ic
 from src.utilidades import columnas_numericas, objetivo_binario
 
 # ---------------------------------------------------------------------------
@@ -77,11 +84,12 @@ def graficar_distribuciones(df, variables, titulos=None, recorte=0.99, bins=40):
         if abs(x.skew()) > 2:
             x = x.clip(upper=x.quantile(recorte))
             titulo = f"{titulo} (≤ P{int(recorte * 100)})"
-        ax.hist(x, bins=bins, color=COLOR_PRINCIPAL, alpha=0.75, edgecolor="white", linewidth=0.5)
+        sns.histplot(x=x, bins=bins, color=COLOR_PRINCIPAL, edgecolor="white", linewidth=0.5, ax=ax)
         ax.axvline(df[var].mean(), color=COLOR_ACENTO, linestyle="--", linewidth=1.5,
                    label=f"media = {df[var].mean():.1f}")
         ax.axvline(df[var].median(), color=COLOR_REFERENCIA, linestyle=":", linewidth=1.5,
                    label=f"mediana = {df[var].median():.1f}")
+        ax.set(xlabel="", ylabel="")
         ax.set_title(titulo, loc="left", fontsize=10)
         ax.legend(fontsize=8, frameon=False)
         ax.spines[["top", "right"]].set_visible(False)
@@ -96,12 +104,13 @@ def graficar_frecuencias(df, variables, titulos=None, ordenes=None):
     ordenes = ordenes or [None] * len(variables)
     fig, axes = plt.subplots(1, len(variables), figsize=(5.5 * len(variables), 3.8))
     for ax, var, titulo, orden in zip(np.atleast_1d(axes), variables, titulos, ordenes):
-        tabla = frecuencias(df[var], orden)
-        etiquetas = [str(int(i)) if isinstance(i, float) else str(i) for i in tabla.index]
-        ax.bar(etiquetas, tabla["%"], color=COLOR_PRINCIPAL, width=0.7)
+        serie = df[var].dropna()
+        if serie.dtype.kind == "f":   # códigos numéricos (octas): etiquetas "0", "1", … en vez de "0.0"
+            serie, orden = serie.astype(int).astype(str), [str(o) for o in orden] if orden else None
+        sns.countplot(x=serie, order=orden, stat="percent", color=COLOR_PRINCIPAL, saturation=1, width=0.7, ax=ax)
+        ax.set(xlabel="", ylabel="% de observaciones")
         ax.set_title(titulo, loc="left", fontsize=10)
-        ax.set_ylabel("% de observaciones")
-        ax.tick_params(axis="x", labelsize=8, rotation=90 if len(tabla) > 10 else 0)
+        ax.tick_params(axis="x", labelsize=8, rotation=90 if serie.nunique() > 10 else 0)
         _estilo_ejes(ax, "y")
     fig.tight_layout()
     return fig
@@ -115,23 +124,14 @@ def graficar_mapa_correlacion(df, objetivo=VARIABLE_OBJETIVO, triangulo=False, f
 
     Con `triangulo=True` muestra solo el triángulo inferior (sin la diagonal), más compacto.
     """
-    datos = columnas_numericas(df).assign(**{objetivo: objetivo_binario(df, objetivo)})
-    corr = datos.corr()
-    if triangulo:
-        corr = corr.where(np.tril(np.ones(corr.shape, dtype=bool), k=-1)).iloc[1:, :-1]
+    corr = columnas_numericas(df).assign(**{objetivo: objetivo_binario(df, objetivo)}).corr()
+    mascara = None
+    if triangulo:   # oculta diagonal y triángulo superior; quita la fila y columna que quedan vacías
+        mascara = np.triu(np.ones(corr.shape, dtype=bool))[1:, :-1]
+        corr = corr.iloc[1:, :-1]
     fig, ax = plt.subplots(figsize=figsize)
-    im = ax.imshow(corr, cmap="RdBu_r", vmin=-1, vmax=1)
-    ax.set_xticks(range(corr.shape[1]), corr.columns, rotation=90)
-    ax.set_yticks(range(corr.shape[0]), corr.index)
-    ax.spines[:].set_visible(False)
-    for i in range(corr.shape[0]):
-        for j in range(corr.shape[1]):
-            valor = corr.iat[i, j]
-            if np.isnan(valor):
-                continue
-            ax.text(j, i, f"{valor:.2f}", ha="center", va="center", fontsize=7,
-                    color="white" if abs(valor) > 0.6 else "black")
-    fig.colorbar(im, ax=ax, fraction=0.046, label="r de Pearson")
+    sns.heatmap(corr, mask=mascara, cmap="RdBu_r", vmin=-1, vmax=1, annot=True, fmt=".2f",
+                annot_kws={"fontsize": 7}, cbar_kws={"label": "r de Pearson", "fraction": 0.046}, ax=ax)
     ax.set_title("Correlación entre variables numéricas")
     fig.tight_layout()
     return fig
@@ -157,18 +157,17 @@ def graficar_correlacion_objetivo(df, objetivo=VARIABLE_OBJETIVO):
 def graficar_caja_por_grupo(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("No", "Yes"), etiqueta=None,
                             titulo=None, ax=None):
     """Diagramas de caja de `variable` para cada nivel del grupo, con la media marcada."""
-    datos = [df.loc[df[grupo] == n, variable].dropna() for n in niveles]
     fig, ax = plt.subplots(figsize=(7, 4)) if ax is None else (ax.figure, ax)
-    caja = ax.boxplot(datos, tick_labels=[f"{grupo} = {n}" for n in niveles], vert=False,
-                      widths=0.5, patch_artist=True, showfliers=False,
-                      medianprops={"color": "black"})
-    for parche, color in zip(caja["boxes"], [COLOR_PRINCIPAL, COLOR_ACENTO]):
-        parche.set_facecolor(color)
-        parche.set_alpha(0.6)
-    for i, d in enumerate(datos, start=1):
-        ax.plot(d.mean(), i, marker="D", color="black", markersize=6)
-        ax.text(d.mean(), i + 0.33, f"media = {d.mean():.1f}", ha="center", fontsize=9)
-    ax.set_xlabel(etiqueta or variable)
+    sns.boxplot(data=df, x=variable, y=grupo, order=list(niveles), hue=grupo, hue_order=list(niveles),
+                palette=[COLOR_PRINCIPAL, COLOR_ACENTO], saturation=1, boxprops={"alpha": 0.6}, width=0.5,
+                showfliers=False, showmeans=True, legend=False, ax=ax,
+                medianprops={"color": "black"},
+                meanprops={"marker": "D", "markerfacecolor": "black", "markeredgecolor": "black"})
+    medias = df.groupby(grupo)[variable].mean()
+    for i, n in enumerate(niveles):
+        ax.text(medias[n], i - 0.33, f"media = {medias[n]:.1f}", ha="center", fontsize=9)
+    ax.set_yticks(range(len(niveles)), [f"{grupo} = {n}" for n in niveles])
+    ax.set(xlabel=etiqueta or variable, ylabel="")
     ax.set_title(titulo or f"{etiqueta or variable} según {grupo} (◆ = media; sin valores atípicos)",
                  loc="left", fontsize=10)
     _estilo_ejes(ax)
