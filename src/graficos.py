@@ -5,8 +5,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from src.config import CARPETA_FIGURAS, VARIABLE_OBJETIVO
-from src.estadistica import frecuencias
-from src.utilidades import objetivo_binario
+from src.estadistica import frecuencias, tasa_con_ic
+from src.utilidades import columnas_numericas, objetivo_binario
 
 # ---------------------------------------------------------------------------
 # Estilo
@@ -110,17 +110,25 @@ def graficar_frecuencias(df, variables, titulos=None, ordenes=None):
 # ---------------------------------------------------------------------------
 # Relaciones entre variables
 # ---------------------------------------------------------------------------
-def graficar_mapa_correlacion(df, objetivo=VARIABLE_OBJETIVO):
-    """Mapa de calor de correlaciones de Pearson entre variables numéricas (incluye el objetivo 0/1)."""
-    datos = df.select_dtypes("number").assign(**{objetivo: objetivo_binario(df, objetivo)})
+def graficar_mapa_correlacion(df, objetivo=VARIABLE_OBJETIVO, triangulo=False, figsize=(11, 9)):
+    """Mapa de calor de correlaciones de Pearson entre variables numéricas (incluye el objetivo 0/1).
+
+    Con `triangulo=True` muestra solo el triángulo inferior (sin la diagonal), más compacto.
+    """
+    datos = columnas_numericas(df).assign(**{objetivo: objetivo_binario(df, objetivo)})
     corr = datos.corr()
-    fig, ax = plt.subplots(figsize=(11, 9))
+    if triangulo:
+        corr = corr.where(np.tril(np.ones(corr.shape, dtype=bool), k=-1)).iloc[1:, :-1]
+    fig, ax = plt.subplots(figsize=figsize)
     im = ax.imshow(corr, cmap="RdBu_r", vmin=-1, vmax=1)
-    ax.set_xticks(range(len(corr)), corr.columns, rotation=90)
-    ax.set_yticks(range(len(corr)), corr.columns)
-    for i in range(len(corr)):
-        for j in range(len(corr)):
+    ax.set_xticks(range(corr.shape[1]), corr.columns, rotation=90)
+    ax.set_yticks(range(corr.shape[0]), corr.index)
+    ax.spines[:].set_visible(False)
+    for i in range(corr.shape[0]):
+        for j in range(corr.shape[1]):
             valor = corr.iat[i, j]
+            if np.isnan(valor):
+                continue
             ax.text(j, i, f"{valor:.2f}", ha="center", va="center", fontsize=7,
                     color="white" if abs(valor) > 0.6 else "black")
     fig.colorbar(im, ax=ax, fraction=0.046, label="r de Pearson")
@@ -131,7 +139,7 @@ def graficar_mapa_correlacion(df, objetivo=VARIABLE_OBJETIVO):
 
 def graficar_correlacion_objetivo(df, objetivo=VARIABLE_OBJETIVO):
     """Barras horizontales con la correlación punto-biserial de cada variable numérica con el objetivo."""
-    r = df.select_dtypes("number").corrwith(objetivo_binario(df, objetivo)).sort_values()
+    r = columnas_numericas(df).corrwith(objetivo_binario(df, objetivo)).sort_values()
     fig, ax = plt.subplots(figsize=(8, 6))
     ax.barh(r.index, r.values, color=np.where(r >= 0, COLOR_PRINCIPAL, COLOR_ACENTO), height=0.6)
     ax.axvline(0, color=COLOR_REFERENCIA, linewidth=1)
@@ -146,10 +154,11 @@ def graficar_correlacion_objetivo(df, objetivo=VARIABLE_OBJETIVO):
     return fig
 
 
-def graficar_caja_por_grupo(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("No", "Yes"), etiqueta=None):
+def graficar_caja_por_grupo(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("No", "Yes"), etiqueta=None,
+                            titulo=None, ax=None):
     """Diagramas de caja de `variable` para cada nivel del grupo, con la media marcada."""
     datos = [df.loc[df[grupo] == n, variable].dropna() for n in niveles]
-    fig, ax = plt.subplots(figsize=(7, 4))
+    fig, ax = plt.subplots(figsize=(7, 4)) if ax is None else (ax.figure, ax)
     caja = ax.boxplot(datos, tick_labels=[f"{grupo} = {n}" for n in niveles], vert=False,
                       widths=0.5, patch_artist=True, showfliers=False,
                       medianprops={"color": "black"})
@@ -160,7 +169,8 @@ def graficar_caja_por_grupo(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("No"
         ax.plot(d.mean(), i, marker="D", color="black", markersize=6)
         ax.text(d.mean(), i + 0.33, f"media = {d.mean():.1f}", ha="center", fontsize=9)
     ax.set_xlabel(etiqueta or variable)
-    ax.set_title(f"{etiqueta or variable} según {grupo} (◆ = media; sin valores atípicos)", loc="left", fontsize=10)
+    ax.set_title(titulo or f"{etiqueta or variable} según {grupo} (◆ = media; sin valores atípicos)",
+                 loc="left", fontsize=10)
     _estilo_ejes(ax)
     fig.tight_layout()
     return fig
@@ -183,5 +193,64 @@ def graficar_tasa_por_categoria(df, categoria, objetivo=VARIABLE_OBJETIVO, orden
     ax.set_title(titulo or f"Tasa de {objetivo} = Yes según {categoria}", loc="left", fontsize=10)
     ax.legend(frameon=False, loc="upper right")
     _estilo_ejes(ax, "y")
+    fig.tight_layout()
+    return fig
+
+
+def graficar_tasa_con_ic(df, categoria, objetivo=VARIABLE_OBJETIVO, orden=None, titulo=None,
+                         etiqueta_x=None, ax=None):
+    """Proporción de `objetivo` = Yes por categoría, con barras de error (IC 95 %) y la tasa global."""
+    tabla = tasa_con_ic(df, categoria, objetivo)
+    if orden is not None:
+        tabla = tabla.reindex([o for o in orden if o in tabla.index])
+    etiquetas = [str(int(i)) if isinstance(i, float) else str(i) for i in tabla.index]
+    fig, ax = plt.subplots(figsize=(7, 4)) if ax is None else (ax.figure, ax)
+    x = np.arange(len(tabla))
+    ax.bar(x, tabla["tasa"] * 100, color=COLOR_PRINCIPAL, width=0.6, alpha=0.85)
+    ax.errorbar(x, tabla["tasa"] * 100,
+                yerr=[(tabla["tasa"] - tabla["li"]) * 100, (tabla["ls"] - tabla["tasa"]) * 100],
+                fmt="none", ecolor="black", capsize=3, linewidth=1)
+    alto = (tabla["ls"].max() * 100) * 1.15
+    for xi, v in zip(x, tabla["tasa"] * 100):
+        if v > alto * 0.12:   # etiqueta dentro de la barra (no choca con la línea de referencia)
+            ax.text(xi, v / 2, f"{v:.1f}", ha="center", va="center", fontsize=8, color="white",
+                    fontweight="bold")
+        else:
+            ax.text(xi, v + alto * 0.03, f"{v:.1f}", ha="center", fontsize=8)
+    global_ = objetivo_binario(df, objetivo).mean() * 100
+    ax.axhline(global_, color=COLOR_ACENTO, linestyle="--", linewidth=1.5, label=f"tasa global = {global_:.1f}%")
+    ax.set_xticks(x, etiquetas)
+    ax.set_xlabel(etiqueta_x or categoria)
+    ax.set_ylabel(f"% con {objetivo} = Yes")
+    ax.set_ylim(0, alto)
+    ax.set_title(titulo or f"Tasa de {objetivo} = Yes según {categoria}", loc="left", fontsize=10)
+    ax.legend(frameon=False, loc="upper left", fontsize=8)
+    _estilo_ejes(ax, "y")
+    fig.tight_layout()
+    return fig
+
+
+def graficar_tasas_panel(df, paneles, objetivo=VARIABLE_OBJETIVO, figsize=(12, 4)):
+    """Varios gráficos de `graficar_tasa_con_ic` lado a lado.
+
+    `paneles`: lista de dicts con claves de `graficar_tasa_con_ic` (categoria, orden, titulo, etiqueta_x).
+    """
+    fig, axes = plt.subplots(1, len(paneles), figsize=figsize)
+    for ax, panel in zip(np.atleast_1d(axes), paneles):
+        graficar_tasa_con_ic(df, objetivo=objetivo, ax=ax, **panel)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_panel_pruebas(df, variable, exposicion, objetivo=VARIABLE_OBJETIVO, etiqueta=None,
+                           etiqueta_exposicion=None, figsize=(12, 4)):
+    """Figura de apoyo a las pruebas de hipótesis: (a) cajas de `variable` por clase del objetivo,
+    (b) tasa del objetivo según `exposicion`, con IC 95 %."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize, gridspec_kw={"width_ratios": [1.4, 1]})
+    graficar_caja_por_grupo(df, variable, objetivo, etiqueta=etiqueta, ax=ax1,
+                            titulo=f"(a) {etiqueta or variable} según {objetivo} (◆ = media)")
+    graficar_tasa_con_ic(df, exposicion, objetivo, orden=["No", "Yes"], ax=ax2,
+                         etiqueta_x=etiqueta_exposicion or exposicion,
+                         titulo=f"(b) Tasa de {objetivo} = Yes según {exposicion}")
     fig.tight_layout()
     return fig

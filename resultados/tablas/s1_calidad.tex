@@ -1,0 +1,13 @@
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.9cm}r>{\raggedright\arraybackslash}p{7.2cm}}
+\toprule
+\textbf{Situación} & \textbf{Casos} & \textbf{Decisión} \\
+\midrule
+Faltantes estructurales & 19 / 16 / 12 estaciones & Sunshine, Evaporation y Cloud no se miden en esas estaciones. No se imputa en esta fase; se usa cada variable con sus casos disponibles. \\
+Filas completas & 56.420 & Solo el 38{,}8\,\% de las filas no tiene faltantes: eliminar filas incompletas sesgaría la muestra hacia ciertas estaciones. \\
+Duplicados (fila o estación-fecha) & 0 & No se requiere acción. \\
+RainTomorrow vs. RainToday del día siguiente & 0 de 142.017 & Coinciden en todos los pares consecutivos: el objetivo es consistente. \\
+Humedad = 0\,\% / nubosidad = 9 & 4 / 3 filas & Valor implausible / código de cielo no visible: se reemplazan por NaN. \\
+Lluvia diaria > 200 mm & 14 & Eventos extremos plausibles: se conservan. \\
+RainTomorrow faltante & 3.267 & Se excluyen solo de los análisis que usan la variable respuesta. \\
+\bottomrule
+\end{tabular}

@@ -42,13 +42,19 @@ proyecto-grupo3-mcdi501/
 │   ├── config.py                   # rutas, semilla, diccionario de variables, órdenes de categorías
 │   ├── utilidades.py               # carga y preparación de datos
 │   ├── estadistica.py              # descriptiva, relaciones, IC y pruebas de hipótesis
-│   └── graficos.py                 # gráficos y exportación de figuras
+│   ├── graficos.py                 # gráficos y exportación de figuras
+│   └── reportes.py                 # exportación de tablas y cifras al informe LaTeX
 ├── notebooks/
-│   └── F1_analisis_dataset.ipynb   # Formativa 1: EDA e inferencia
+│   ├── F1_analisis_dataset.ipynb   # Formativa 1: EDA e inferencia
+│   └── S1_analisis_exploratorio_inferencial.ipynb   # Sumativa 1
 ├── resultados/
 │   ├── figuras/                    # figuras exportadas por los notebooks
-│   └── tablas/                     # tablas exportadas (CSV)
+│   ├── tablas/                     # tablas exportadas (.tex) que el informe incluye con \input
+│   └── cifras_s1.tex               # cifras del texto del informe (\newcommand)
 ├── informes/                       # informes LaTeX (no se versiona)
+├── entregas/                       # notebooks autocontenidos para subir a Canvas
+├── scripts/
+│   └── generar_notebook_autocontenido.py
 ├── pyproject.toml                  # permite importar `src` desde cualquier carpeta
 ├── requirements.txt
 └── README.md
@@ -125,6 +131,7 @@ gr.guardar_figura(fig, "fig_humedad_objetivo")   # → resultados/figuras/fig_hu
 | `utilidades` | `cargar_inventario`, `localizar_raiz`, `objetivo_binario`, `estacion_del_anio`, `agregar_variables_derivadas`, `clasificar_variables`, `guardar_tabla` |
 | `estadistica` | Panorama: `resumen_dataset`, `distribucion_objetivo` · Descriptiva: `resumen_descriptivo`, `frecuencias`, `tabla_contingencia` · Relaciones: `correlaciones_fuertes`, `relacion_numericas_objetivo`, `relacion_categoricas_objetivo`, `v_de_cramer` · IC: `ic_media`, `ic_proporcion`, `ic_proporcion_categoria`, `tabla_intervalos` · Pruebas: `prueba_t_welch`, `prueba_z_dos_proporciones`, `prueba_z_por_grupo`, `prueba_chi2` |
 | `graficos` | `graficar_*` (todas devuelven `fig`) y `guardar_figura` |
+| `reportes` | `exportar_tabla_latex`, `exportar_cifras`, formatos `fmt_*` (coma decimal) |
 
 **Convención:** si una celda de un notebook necesita más de unas pocas líneas de lógica, esa lógica
 va como función en `src/` y el notebook solo la llama.
@@ -149,16 +156,37 @@ sudo apt install texlive-latex-base texlive-latex-recommended texlive-latex-extr
 
 **Compilar**
 ```bash
-cd informes
-latexmk -pdf informe_formativa1.tex   # genera informe_formativa1.pdf
+cd informes/S1
+latexmk -pdf informe_sumativa1.tex    # genera informe_sumativa1.pdf
 latexmk -c                            # limpia archivos auxiliares
 ```
 
 También se puede compilar en [Overleaf](https://www.overleaf.com): subir el `.tex`, `logo_unab.png`
 y las figuras de `resultados/figuras/` en una carpeta `figuras/`. En VS Code, la extensión *LaTeX Workshop* compila al guardar.
 
+## Entrega de notebooks (Canvas)
+
+Los notebooks de `notebooks/` importan funciones de `src/`, así que no funcionan si se entregan solos.
+Para Canvas se genera una versión **autocontenida**: agrega al inicio una sección con el código de cada
+módulo de `src/` en celdas `%%writefile`, que al ejecutarse recrean `src/` junto al notebook. El CSV se
+busca en `data/raw/`, luego junto al notebook y, si no está, se descarga desde este repositorio
+(requiere que sea público).
+
+```bash
+python scripts/generar_notebook_autocontenido.py notebooks/S1_analisis_exploratorio_inferencial.ipynb
+# → entregas/S1_analisis_exploratorio_inferencial_autocontenido.ipynb (sin salidas)
+```
+
+Para entregarlo con salidas, ejecutarlo en una carpeta vacía (así se verifica que no depende del repositorio):
+```bash
+mkdir /tmp/prueba && cp entregas/S1_*_autocontenido.ipynb data/raw/weatherAUS.csv /tmp/prueba/
+cd /tmp/prueba && jupyter nbconvert --to notebook --execute --inplace S1_*_autocontenido.ipynb
+cp S1_*_autocontenido.ipynb <repo>/entregas/
+```
+
 ## Evaluaciones
 
 | Evaluación | Foco | Carpeta |
 | --- | --- | --- |
 | Formativa 1 | EDA e inferencia: descriptiva, intervalos de confianza y pruebas de hipótesis | [`notebooks/F1_analisis_dataset.ipynb`](notebooks/F1_analisis_dataset.ipynb) |
+| Sumativa 1 | Informe técnico: calidad de datos, EDA, IC (con ajuste por autocorrelación) y pruebas de hipótesis | [`notebooks/S1_analisis_exploratorio_inferencial.ipynb`](notebooks/S1_analisis_exploratorio_inferencial.ipynb) |
