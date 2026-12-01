@@ -9,14 +9,19 @@ SEMILLA = 42
 RAIZ = Path(__file__).resolve().parent.parent
 CARPETA_DATOS_CRUDOS = RAIZ / "data" / "raw"
 CARPETA_DATOS_PROCESADOS = RAIZ / "data" / "processed"
-CARPETA_FIGURAS = RAIZ / "resultados" / "figuras"
-CARPETA_TABLAS = RAIZ / "resultados" / "tablas"
+CARPETA_RESULTADOS = RAIZ / "resultados"
+CARPETA_FIGURAS = CARPETA_RESULTADOS / "figuras"
+CARPETA_TABLAS = CARPETA_RESULTADOS / "tablas"
 
 # ---------------------------------------------------------------------------
 # Dataset
 # ---------------------------------------------------------------------------
 URL_DATASET = "https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package"
 ARCHIVO_DATASET = "weatherAUS.csv"
+# Copia del CSV en el repositorio del proyecto: respaldo si el archivo no está en local
+# (requiere que el repositorio sea público).
+URL_DATOS_RESPALDO = ("https://raw.githubusercontent.com/fcorreasoto/proyecto-grupo3-mcdi501/"
+                      "main/data/raw/weatherAUS.csv")
 VARIABLE_OBJETIVO = "RainTomorrow"
 
 # variable: (descripción, unidad, tipo estadístico, grupo temático)
@@ -56,3 +61,11 @@ ESTACIONES_AUSTRALES = {12: "Verano", 1: "Verano", 2: "Verano",
                         6: "Invierno", 7: "Invierno", 8: "Invierno",
                         9: "Primavera", 10: "Primavera", 11: "Primavera"}
 ORDEN_ESTACIONES = ["Verano", "Otoño", "Invierno", "Primavera"]
+
+# Variables que se agregan en la limpieza (no son mediciones: se excluyen de correlaciones y descriptivas)
+VARIABLES_DERIVADAS = ["Anio", "Mes", "Estacion"]
+
+
+def variables_por_tipo(tipo):
+    """Lista de variables del diccionario cuyo tipo estadístico contiene `tipo` (p. ej. "continua")."""
+    return [v for v, (_, _, t, _) in DICCIONARIO_VARIABLES.items() if tipo.lower() in t.lower()]
