@@ -37,13 +37,19 @@ no se modifican; cualquier versión limpia o derivada va en `data/processed/`.
 ```
 proyecto-grupo3-mcdi501/
 ├── data/
-│   └── raw/weatherAUS.csv         # datos originales (no se modifican)
-├── src/
-│   └── utilidades.py              # funciones compartidas: carga, descriptiva, IC, pruebas, gráficos
-├── F1/
-│   ├── F1_analisis_dataset.ipynb  # Formativa 1: EDA e inferencia
-│   └── informe/                   # informe LaTeX y figuras (no se versiona)
-├── pyproject.toml                 # permite importar `src` desde cualquier carpeta
+│   └── raw/weatherAUS.csv          # datos originales (no se modifican)
+├── src/                            # código reutilizable (los notebooks solo lo llaman)
+│   ├── config.py                   # rutas, semilla, diccionario de variables, órdenes de categorías
+│   ├── utilidades.py               # carga y preparación de datos
+│   ├── estadistica.py              # descriptiva, relaciones, IC y pruebas de hipótesis
+│   └── graficos.py                 # gráficos y exportación de figuras
+├── notebooks/
+│   └── F1_analisis_dataset.ipynb   # Formativa 1: EDA e inferencia
+├── resultados/
+│   ├── figuras/                    # figuras exportadas por los notebooks
+│   └── tablas/                     # tablas exportadas (CSV)
+├── informes/                       # informes LaTeX (no se versiona)
+├── pyproject.toml                  # permite importar `src` desde cualquier carpeta
 ├── requirements.txt
 └── README.md
 ```
@@ -98,25 +104,32 @@ Abrir los notebooks con JupyterLab o VS Code, seleccionando el kernel **Python (
 jupyter lab
 ```
 
-Uso típico de las utilidades dentro de un notebook:
+Uso típico dentro de un notebook:
 ```python
-from src.utilidades import cargar_inventario, clasificar_variables, ic_media, prueba_t_welch
+from src.config import VARIABLE_OBJETIVO
+from src.utilidades import cargar_inventario
+from src import estadistica as est
+from src import graficos as gr
 
-df = cargar_inventario()                  # encuentra data/raw/ sin importar la carpeta del notebook
-clasificar_variables(df)                  # tipo estadístico, rol y % de faltantes por variable
-ic_media(df["Humidity3pm"])               # IC 95 % para la media
-prueba_t_welch(df, "Humidity3pm")         # t de Welch según RainTomorrow, con d de Cohen
+df = cargar_inventario()                         # encuentra data/raw/ sin importar la carpeta del notebook
+est.tabla_intervalos(df, ["Humidity3pm"])        # IC 95 % de la proporción de lluvia y de la media
+est.prueba_t_welch(df, "Humidity3pm")            # t de Welch según RainTomorrow, con d de Cohen
+
+fig = gr.graficar_caja_por_grupo(df, "Humidity3pm")
+gr.guardar_figura(fig, "fig_humedad_objetivo")   # → resultados/figuras/fig_humedad_objetivo.png
 ```
 
-| Módulo `src/utilidades.py` | Funciones |
+| Módulo | Contenido |
 | --- | --- |
-| Carga | `localizar_raiz`, `cargar_inventario` |
-| Variables | `DICCIONARIO_VARIABLES`, `clasificar_variables`, `estacion_del_anio` |
-| Descriptiva | `resumen_descriptivo`, `frecuencias`, `correlaciones_fuertes`, `relacion_numericas_objetivo`, `relacion_categoricas_objetivo` |
-| Inferencia | `ic_media`, `ic_proporcion`, `prueba_t_welch`, `prueba_z_dos_proporciones`, `prueba_chi2`, `v_de_cramer` |
-| Gráficos | `graficar_*`, `guardar_figura` |
+| `config` | `SEMILLA`, rutas (`RAIZ`, `CARPETA_FIGURAS`, `CARPETA_TABLAS`…), `VARIABLE_OBJETIVO`, `DICCIONARIO_VARIABLES`, `DIRECCIONES_VIENTO`, `NIVELES_NUBOSIDAD`, `ORDEN_ESTACIONES` |
+| `utilidades` | `cargar_inventario`, `localizar_raiz`, `objetivo_binario`, `estacion_del_anio`, `agregar_variables_derivadas`, `clasificar_variables`, `guardar_tabla` |
+| `estadistica` | Panorama: `resumen_dataset`, `distribucion_objetivo` · Descriptiva: `resumen_descriptivo`, `frecuencias`, `tabla_contingencia` · Relaciones: `correlaciones_fuertes`, `relacion_numericas_objetivo`, `relacion_categoricas_objetivo`, `v_de_cramer` · IC: `ic_media`, `ic_proporcion`, `ic_proporcion_categoria`, `tabla_intervalos` · Pruebas: `prueba_t_welch`, `prueba_z_dos_proporciones`, `prueba_z_por_grupo`, `prueba_chi2` |
+| `graficos` | `graficar_*` (todas devuelven `fig`) y `guardar_figura` |
 
-Si se modifica `utilidades.py` con un notebook abierto, reiniciar el kernel o activar la recarga
+**Convención:** si una celda de un notebook necesita más de unas pocas líneas de lógica, esa lógica
+va como función en `src/` y el notebook solo la llama.
+
+Si se modifica algún archivo de `src/` con un notebook abierto, reiniciar el kernel o activar la recarga
 automática al inicio del notebook:
 ```python
 %load_ext autoreload
@@ -125,8 +138,8 @@ automática al inicio del notebook:
 
 ## Informes en LaTeX
 
-Los notebooks exportan sus figuras a la carpeta `informe/figuras/` de cada fase, que usa el `.tex`.
-Por eso, antes de compilar el informe hay que ejecutar el notebook completo.
+Los notebooks exportan sus figuras a `resultados/figuras/`, que es donde las busca el `.tex`
+(`\graphicspath`). Por eso, antes de compilar el informe hay que ejecutar el notebook completo.
 
 **Instalar LaTeX (Debian / Ubuntu)**
 ```bash
@@ -136,16 +149,16 @@ sudo apt install texlive-latex-base texlive-latex-recommended texlive-latex-extr
 
 **Compilar**
 ```bash
-cd F1/informe
+cd informes
 latexmk -pdf informe_formativa1.tex   # genera informe_formativa1.pdf
 latexmk -c                            # limpia archivos auxiliares
 ```
 
 También se puede compilar en [Overleaf](https://www.overleaf.com): subir el `.tex`, `logo_unab.png`
-y la carpeta `figuras/`. En VS Code, la extensión *LaTeX Workshop* compila al guardar.
+y las figuras de `resultados/figuras/` en una carpeta `figuras/`. En VS Code, la extensión *LaTeX Workshop* compila al guardar.
 
 ## Evaluaciones
 
 | Evaluación | Foco | Carpeta |
 | --- | --- | --- |
-| Formativa 1 | EDA e inferencia: descriptiva, intervalos de confianza y pruebas de hipótesis | [`F1/`](F1/) |
+| Formativa 1 | EDA e inferencia: descriptiva, intervalos de confianza y pruebas de hipótesis | [`notebooks/F1_analisis_dataset.ipynb`](notebooks/F1_analisis_dataset.ipynb) |
