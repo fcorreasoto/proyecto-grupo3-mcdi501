@@ -59,7 +59,8 @@ proyecto-grupo3-mcdi501/
 
 ## Instalación
 
-Requisitos: Python 3.10 o superior y Git.
+Requisitos: **Python 3.12 o superior** (lo exigen numpy y scipy en las versiones fijadas) y Git.
+Probado con Python 3.13 y 3.14.
 
 ```bash
 git clone https://github.com/fcorreasoto/proyecto-grupo3-mcdi501.git

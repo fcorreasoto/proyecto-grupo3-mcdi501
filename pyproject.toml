@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "proyecto-grupo3-mcdi501"
 version = "0.1.0"
 description = "Proyecto MCDI501 · Grupo 3"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 
 [tool.setuptools]
 packages = ["src"]
