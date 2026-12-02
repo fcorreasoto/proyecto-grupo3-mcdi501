@@ -43,8 +43,8 @@ DICCIONARIO_VARIABLES = {
     "Humidity3pm":   ("Humedad relativa a las 3 pm", "%", "Cuantitativa continua", "Humedad"),
     "Pressure9am":   ("Presión atmosférica a nivel del mar, 9 am", "hPa", "Cuantitativa continua", "Presión"),
     "Pressure3pm":   ("Presión atmosférica a nivel del mar, 3 pm", "hPa", "Cuantitativa continua", "Presión"),
-    "Cloud9am":      ("Fracción de cielo cubierto, 9 am", "octas (0-8; 9 = cielo no visible)", "Cualitativa ordinal", "Radiación/nubosidad"),
-    "Cloud3pm":      ("Fracción de cielo cubierto, 3 pm", "octas (0-8; 9 = cielo no visible)", "Cualitativa ordinal", "Radiación/nubosidad"),
+    "Cloud9am":      ("Fracción de cielo cubierto, 9 am", "octas (0 = despejado … 8 = cubierto)", "Cualitativa ordinal", "Radiación/nubosidad"),
+    "Cloud3pm":      ("Fracción de cielo cubierto, 3 pm", "octas (0 = despejado … 8 = cubierto)", "Cualitativa ordinal", "Radiación/nubosidad"),
     "Temp9am":       ("Temperatura a las 9 am", "°C", "Cuantitativa continua", "Temperatura"),
     "Temp3pm":       ("Temperatura a las 3 pm", "°C", "Cuantitativa continua", "Temperatura"),
     "RainToday":     ("Llovió hoy (Rainfall > 1 mm)", "Yes/No", "Cualitativa nominal dicotómica", "Precipitación"),
@@ -54,7 +54,9 @@ DICCIONARIO_VARIABLES = {
 # Órdenes naturales de las variables cualitativas (para tablas y gráficos)
 DIRECCIONES_VIENTO = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
                       "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
-NIVELES_NUBOSIDAD = list(range(10))  # octas 0-8; 9 = cielo no visible
+# Nubosidad en octas: octavos de cielo cubierto (1 octa = 12,5 %), de 0 = despejado a 8 = cubierto.
+# El código 9 ("cielo no visible", p. ej. por niebla) no es una cantidad y se trata como faltante.
+NIVELES_NUBOSIDAD = list(range(9))
 
 ESTACIONES_AUSTRALES = {12: "Verano", 1: "Verano", 2: "Verano",
                         3: "Otoño", 4: "Otoño", 5: "Otoño",

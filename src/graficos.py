@@ -137,23 +137,6 @@ def graficar_mapa_correlacion(df, objetivo=VARIABLE_OBJETIVO, triangulo=False, f
     return fig
 
 
-def graficar_correlacion_objetivo(df, objetivo=VARIABLE_OBJETIVO):
-    """Barras horizontales con la correlación punto-biserial de cada variable numérica con el objetivo."""
-    r = columnas_numericas(df).corrwith(objetivo_binario(df, objetivo)).sort_values()
-    fig, ax = plt.subplots(figsize=(8, 6))
-    ax.barh(r.index, r.values, color=np.where(r >= 0, COLOR_PRINCIPAL, COLOR_ACENTO), height=0.6)
-    ax.axvline(0, color=COLOR_REFERENCIA, linewidth=1)
-    for y_pos, valor in enumerate(r.values):
-        ax.text(valor + (0.01 if valor >= 0 else -0.01), y_pos, f"{valor:.2f}",
-                va="center", ha="left" if valor >= 0 else "right", fontsize=8)
-    ax.set_xlim(-0.6, 0.6)
-    ax.set_xlabel(f"Correlación con {objetivo} (Yes = 1)")
-    ax.set_title(f"Relación de las variables numéricas con {objetivo}")
-    _estilo_ejes(ax)
-    fig.tight_layout()
-    return fig
-
-
 def graficar_caja_por_grupo(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("No", "Yes"), etiqueta=None,
                             titulo=None, ax=None):
     """Diagramas de caja de `variable` para cada nivel del grupo, con la media marcada."""
@@ -171,27 +154,6 @@ def graficar_caja_por_grupo(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("No"
     ax.set_title(titulo or f"{etiqueta or variable} según {grupo} (◆ = media; sin valores atípicos)",
                  loc="left", fontsize=10)
     _estilo_ejes(ax)
-    fig.tight_layout()
-    return fig
-
-
-def graficar_tasa_por_categoria(df, categoria, objetivo=VARIABLE_OBJETIVO, orden=None, titulo=None):
-    """Proporción de `objetivo` = Yes por cada categoría de la columna `categoria`, con la tasa global."""
-    y = objetivo_binario(df, objetivo)
-    tasa = y.groupby(df[categoria], observed=True).mean().mul(100)
-    if orden is not None:
-        tasa = tasa.reindex(orden)
-    fig, ax = plt.subplots(figsize=(7, 4))
-    ax.bar(tasa.index.astype(str), tasa.values, color=COLOR_PRINCIPAL, width=0.6)
-    for i, v in enumerate(tasa.values):
-        ax.text(i, v - 1.2, f"{v:.1f}%", ha="center", va="top", fontsize=9, color="white", fontweight="bold")
-    global_ = y.mean() * 100
-    ax.axhline(global_, color=COLOR_ACENTO, linestyle="--", linewidth=1.5, label=f"tasa global = {global_:.1f}%")
-    ax.set_ylabel(f"% con {objetivo} = Yes")
-    ax.set_ylim(0, tasa.max() * 1.2)
-    ax.set_title(titulo or f"Tasa de {objetivo} = Yes según {categoria}", loc="left", fontsize=10)
-    ax.legend(frameon=False, loc="upper right")
-    _estilo_ejes(ax, "y")
     fig.tight_layout()
     return fig
 
