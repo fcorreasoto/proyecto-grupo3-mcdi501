@@ -117,8 +117,3 @@ def exportar_cifras(cifras, informe, carpeta=CARPETA_RESULTADOS):
     ruta = carpeta / f"cifras_{informe}.tex"
     ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
     return ruta
-
-
-def tabla_desde_registros(registros, columnas):
-    """Arma un DataFrame de texto a partir de una lista de dicts (atajo para tablas del informe)."""
-    return pd.DataFrame(registros, columns=columnas)

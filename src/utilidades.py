@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 
 from src.config import (
-    ARCHIVO_DATASET, CARPETA_DATOS_CRUDOS, CARPETA_DATOS_PROCESADOS, CARPETA_TABLAS, DICCIONARIO_VARIABLES,
-    ESTACIONES_AUSTRALES, ORDEN_ESTACIONES, RAIZ, URL_DATASET, URL_DATOS_RESPALDO, VARIABLE_OBJETIVO,
+    ARCHIVO_DATASET, CARPETA_DATOS_CRUDOS, CARPETA_DATOS_PROCESADOS, DICCIONARIO_VARIABLES,
+    ESTACIONES_AUSTRALES, ORDEN_ESTACIONES, URL_DATASET, URL_DATOS_RESPALDO, VARIABLE_OBJETIVO,
     VARIABLES_DERIVADAS,
 )
 
@@ -16,7 +16,7 @@ def ubicar_dataset(archivo=ARCHIVO_DATASET, descargar=True):
     """Devuelve la ruta del CSV, buscándolo en este orden:
 
     1. data/raw/<archivo> del proyecto;
-    2. <archivo> en el directorio actual (p. ej. junto al notebook entregado);
+    2. <archivo> en el directorio actual;
     3. si `descargar`, lo descarga desde el repositorio del proyecto a data/raw/.
 
     Lanza
@@ -41,11 +41,6 @@ def ubicar_dataset(archivo=ARCHIVO_DATASET, descargar=True):
     raise FileNotFoundError(f"No se encontró {archivo} en {CARPETA_DATOS_CRUDOS} ni en {Path.cwd()}.")
 
 
-def localizar_raiz(archivo=ARCHIVO_DATASET):
-    """Devuelve la raíz del proyecto (carpeta que contiene src/)."""
-    return RAIZ
-
-
 def cargar_inventario(ruta=None):
     """Lee el CSV original sin alterar valores; `utf-8-sig` ignora una posible marca BOM."""
     ruta = ubicar_dataset() if ruta is None else ruta
@@ -66,13 +61,6 @@ def estacion_del_anio(fechas):
     """Estación del año (hemisferio sur) a partir de una serie de fechas."""
     meses = pd.to_datetime(fechas).dt.month
     return pd.Categorical(meses.map(ESTACIONES_AUSTRALES), categories=ORDEN_ESTACIONES, ordered=True)
-
-
-def agregar_variables_derivadas(df):
-    """Devuelve una copia de `df` con variables derivadas de `Date` (por ahora, `Estacion`)."""
-    df = df.copy()
-    df["Estacion"] = estacion_del_anio(df["Date"])
-    return df
 
 
 def clasificar_variables(df, diccionario=DICCIONARIO_VARIABLES, objetivo=VARIABLE_OBJETIVO):
@@ -98,15 +86,6 @@ def clasificar_variables(df, diccionario=DICCIONARIO_VARIABLES, objetivo=VARIABL
             "valores_distintos": df[col].nunique(),
         })
     return pd.DataFrame(filas)
-
-
-def guardar_tabla(tabla, nombre, carpeta=None):
-    """Guarda un DataFrame como CSV en resultados/tablas (o en `carpeta`)."""
-    carpeta = CARPETA_TABLAS if carpeta is None else carpeta
-    carpeta.mkdir(parents=True, exist_ok=True)
-    ruta = carpeta / f"{nombre}.csv"
-    tabla.to_csv(ruta)
-    return ruta
 
 
 # ---------------------------------------------------------------------------

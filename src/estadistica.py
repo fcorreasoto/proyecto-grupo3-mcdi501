@@ -23,15 +23,6 @@ def resumen_dataset(df):
     }, name="valor")
 
 
-def distribucion_objetivo(df, objetivo=VARIABLE_OBJETIVO):
-    """Frecuencia absoluta (incluye NaN) y porcentaje sobre los valores observados."""
-    return pd.concat(
-        [df[objetivo].value_counts(dropna=False).rename("n"),
-         df[objetivo].value_counts(normalize=True).mul(100).round(1).rename("% (sin NaN)")],
-        axis=1,
-    )
-
-
 # ---------------------------------------------------------------------------
 # Estadística descriptiva
 # ---------------------------------------------------------------------------
@@ -155,13 +146,6 @@ def ic_proporcion_categoria(serie, categoria="Yes", confianza=0.95):
                          nombre=f"Proporción de {serie.name} = {categoria}")
 
 
-def tabla_intervalos(df, medias, proporcion_de=VARIABLE_OBJETIVO, categoria="Yes", confianza=0.95):
-    """Tabla con el IC de la proporción de `proporcion_de` = `categoria` y de la media de cada variable."""
-    filas = [ic_proporcion_categoria(df[proporcion_de], categoria, confianza)]
-    filas += [ic_media(df[v], confianza) for v in medias]
-    return pd.DataFrame(filas).set_index("parametro")
-
-
 # ---------------------------------------------------------------------------
 # Pruebas de hipótesis
 # ---------------------------------------------------------------------------
@@ -182,33 +166,6 @@ def prueba_t_welch(df, variable, grupo=VARIABLE_OBJETIVO, niveles=("Yes", "No"),
         "t": resultado.statistic, "gl": resultado.df, "p_valor": resultado.pvalue,
         "d_cohen": (a.mean() - b.mean()) / s_comb, "rechaza_H0": resultado.pvalue < alfa,
     }, name="t de Welch")
-
-
-def prueba_z_dos_proporciones(exitos1, n1, exitos2, n2, alfa=0.05):
-    """Prueba z bilateral para H0: p1 = p2 (proporción combinada), con riesgo relativo e IC de p1 − p2."""
-    p1, p2 = exitos1 / n1, exitos2 / n2
-    p_comb = (exitos1 + exitos2) / (n1 + n2)
-    z = (p1 - p2) / np.sqrt(p_comb * (1 - p_comb) * (1 / n1 + 1 / n2))
-    p = 2 * stats.norm.sf(abs(z))
-    ee_dif = np.sqrt(p1 * (1 - p1) / n1 + p2 * (1 - p2) / n2)
-    zc = _z_critico(1 - alfa)
-    return pd.Series({
-        "n1": n1, "n2": n2, "p1": p1, "p2": p2, "diferencia": p1 - p2,
-        "ic_dif_li": p1 - p2 - zc * ee_dif, "ic_dif_ls": p1 - p2 + zc * ee_dif,
-        "riesgo_relativo": p1 / p2, "z": z, "p_valor": p, "rechaza_H0": p < alfa,
-    }, name="z dos proporciones")
-
-
-def prueba_z_por_grupo(df, grupo, niveles=("Yes", "No"), objetivo=VARIABLE_OBJETIVO,
-                       exito="Yes", alfa=0.05):
-    """Compara la proporción de `objetivo` = `exito` entre dos niveles de `grupo` (prueba z).
-
-    p1 corresponde a `niveles[0]` y p2 a `niveles[1]`. Se excluyen filas con NaN en cualquiera de las dos.
-    """
-    d = df.dropna(subset=[grupo, objetivo])
-    g1 = d.loc[d[grupo] == niveles[0], objetivo]
-    g2 = d.loc[d[grupo] == niveles[1], objetivo]
-    return prueba_z_dos_proporciones((g1 == exito).sum(), len(g1), (g2 == exito).sum(), len(g2), alfa)
 
 
 def prueba_chi2(df, variable, objetivo=VARIABLE_OBJETIVO, alfa=0.05):
