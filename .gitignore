@@ -3,6 +3,21 @@ __pycache__/
 *.egg-info/
 .ipynb_checkpoints/
 material/
-informes/
+# Informes: solo se versiona el fuente LaTeX de S1 y su logo
+informes/*
+!informes/S1/
+informes/S1/*
+!informes/S1/informe_sumativa1.tex
+!informes/S1/logo_unab.png
+
+# Archivos generados al compilar LaTeX
+*.aux
+*.log
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.pdf
 data/processed/
 entregas/
