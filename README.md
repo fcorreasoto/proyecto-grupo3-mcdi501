@@ -51,7 +51,7 @@ proyecto-grupo3-mcdi501/
 │   ├── figuras/                    # figuras exportadas por los notebooks
 │   ├── tablas/                     # tablas exportadas (.tex) que el informe incluye con \input
 │   └── cifras_s1.tex               # cifras del texto del informe (\newcommand)
-├── informes/                       # informes LaTeX (no se versiona)
+├── informes/S1/                    # informe LaTeX (.tex); se compila con los resultados del notebook
 ├── pyproject.toml                  # permite importar `src` desde cualquier carpeta
 ├── requirements.txt
 └── README.md
