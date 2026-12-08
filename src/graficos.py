@@ -215,3 +215,156 @@ def graficar_panel_pruebas(df, variable, exposicion, objetivo=VARIABLE_OBJETIVO,
                          titulo=f"(b) Tasa de {objetivo} = Yes según {exposicion}")
     fig.tight_layout()
     return fig
+
+
+# ---------------------------------------------------------------------------
+# Sumativa 2: remuestreo y simulación
+# ---------------------------------------------------------------------------
+def graficar_distribuciones_bootstrap(distribuciones, tabla, etiquetas=None, columnas=3):
+    """Histograma de cada distribución bootstrap con los IC de S1 (clásico), BCa y por bloques."""
+    nombres = list(distribuciones)
+    etiquetas = etiquetas or {n: n for n in nombres}
+    filas = int(np.ceil(len(nombres) / columnas))
+    fig, axes = plt.subplots(filas, columnas, figsize=(4.4 * columnas, 3.1 * filas))
+    axes = np.atleast_1d(axes).ravel()
+    for ax, nombre in zip(axes, nombres):
+        t = tabla.loc[nombre]
+        sns.histplot(x=distribuciones[nombre], bins=50, color=COLOR_PRINCIPAL, edgecolor="white",
+                     linewidth=0.3, ax=ax)
+        for li, ls, color, estilo, etiqueta in [
+            (t["s1_li"], t["s1_ls"], "black", "--", "IC clásico S1"),
+            (t["bca_li"], t["bca_ls"], COLOR_ACENTO, "-", "BCa"),
+            (t["bloq_li"], t["bloq_ls"], COLOR_REFERENCIA, ":", "bloques"),
+        ]:
+            ax.axvline(li, color=color, linestyle=estilo, linewidth=1.3, label=etiqueta)
+            ax.axvline(ls, color=color, linestyle=estilo, linewidth=1.3)
+        ax.set(xlabel="", ylabel="")
+        ax.set_title(etiquetas[nombre], loc="left", fontsize=10)
+        ax.tick_params(labelsize=8)
+        ax.ticklabel_format(axis="x", useOffset=False, style="plain")
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].legend(fontsize=7, frameon=False, loc="upper left")
+    for ax in axes[len(nombres):]:
+        ax.set_visible(False)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_permutaciones(res_medias, res_chi_iid, res_chi_bloques, etiqueta_medias, etiqueta_chi):
+    """(a) Nula de permutación de la diferencia de medias. (b) Nula del χ² iid vs. por bloques."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 3.8))
+    sns.histplot(x=res_medias["nula"], bins=50, color=COLOR_PRINCIPAL, edgecolor="white", linewidth=0.3, ax=ax1)
+    borde = np.abs(res_medias["nula"]).max() * 1.6
+    ax1.set_xlim(-borde, borde)
+    ax1.annotate(f"observado = {res_medias['observado']:.1f} →\n({res_medias['z_equivalente']:.0f} desv. est. de la\nnula; fuera del eje)",
+                 xy=(borde, ax1.get_ylim()[1] * 0.75), xytext=(-4, 0), textcoords="offset points", ha="right",
+                 color=COLOR_ACENTO, fontsize=9)
+    ax1.set(xlabel=etiqueta_medias, ylabel="Frecuencia")
+    ax1.set_title("(a) Diferencia de medias bajo H0 (10.000 permutaciones)", loc="left", fontsize=10)
+
+    limite = np.quantile(res_chi_bloques["nula"], 0.999)
+    for res, color, nombre in [(res_chi_iid, COLOR_PRINCIPAL, "días permutados"),
+                               (res_chi_bloques, COLOR_ACENTO, "bloques permutados")]:
+        sns.histplot(x=np.minimum(res["nula"], limite), bins=60, stat="density", element="step", fill=False,
+                     color=color, linewidth=1.5, label=f"{nombre} (P95 = {res['percentil_95_nula']:.1f})", ax=ax2)
+    ax2.set_xlim(0, limite * 1.05)
+    ax2.annotate(f"observado = {res_chi_iid['observado']:.1f} →\n(fuera del eje)", xy=(limite, 0),
+                 xytext=(0, 40), textcoords="offset points", ha="right", color=COLOR_ACENTO, fontsize=9)
+    ax2.set(xlabel=etiqueta_chi, ylabel="Densidad")
+    ax2.set_title("(b) χ² bajo H0: días vs. bloques estación × mes", loc="left", fontsize=10)
+    ax2.legend(fontsize=8, frameon=False)
+    for ax in (ax1, ax2):
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_estabilidad_correlaciones(tabla, por_estacion):
+    """r global con IC bootstrap por bloques (barra) y r de cada estación (puntos grises)."""
+    nombres = list(tabla.index)
+    fig, ax = plt.subplots(figsize=(8, 0.62 * len(nombres) + 1.2))
+    for i, nombre in enumerate(nombres):
+        r_est = por_estacion[nombre].to_numpy()
+        jitter = np.random.default_rng(i).uniform(-0.15, 0.15, len(r_est))
+        ax.scatter(r_est, np.full(len(r_est), i) + jitter, s=10, color="#9a9a9a", alpha=0.7,
+                   label="r por estación" if i == 0 else None, zorder=2)
+        t = tabla.loc[nombre]
+        ax.errorbar(t["r"], i, xerr=[[t["r"] - t["bloq_li"]], [t["bloq_ls"] - t["r"]]], fmt="D",
+                    color=COLOR_ACENTO, markersize=6, capsize=4, zorder=3,
+                    label="r global e IC 95 % por bloques" if i == 0 else None)
+    ax.axvline(0, color=COLOR_REFERENCIA, linewidth=1)
+    ax.set_yticks(range(len(nombres)), nombres, fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlim(-1, 1)
+    ax.set_xlabel("Correlación de Pearson")
+    ax.legend(fontsize=8, frameon=False, loc="lower right")
+    _estilo_ejes(ax)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_montecarlo(resumen_markov, resumen_indep, resumen_obs, conv, umbral_seco, base, sens,
+                        etiqueta_indicador):
+    """Panel 2×2: (a) días de lluvia/mes, (b) racha seca máxima, (c) convergencia, (d) sensibilidad."""
+    fig, axes = plt.subplots(2, 2, figsize=(12, 7.2))
+    series = [(resumen_markov, COLOR_ACENTO, "Markov (S1)"), (resumen_indep, COLOR_PRINCIPAL, "sin persistencia"),
+              (resumen_obs, "black", "observado")]
+    for ax, col, titulo in [(axes[0, 0], "dias_lluvia", "(a) Días con lluvia en 30 días"),
+                            (axes[0, 1], "racha_seca", "(b) Racha seca más larga en 30 días")]:
+        maximo = int(max(r[col].max() for r, _, _ in series))
+        bins = np.arange(-0.5, maximo + 1.5)
+        for r, color, nombre in series:
+            sns.histplot(x=r[col], bins=bins, stat="probability", element="step", fill=False, color=color,
+                         linewidth=1.6, label=nombre, ax=ax)
+        ax.set(xlabel="días", ylabel="Proporción de meses")
+        ax.set_title(titulo, loc="left", fontsize=10)
+    axes[0, 1].axvline(umbral_seco - 0.5, color=COLOR_REFERENCIA, linestyle=":", linewidth=1)
+    axes[0, 0].legend(fontsize=8, frameon=False)
+
+    ax = axes[1, 0]
+    ax.plot(conv["iteracion"], conv["media"], color=COLOR_ACENTO, linewidth=1.4, label="estimación acumulada")
+    ax.fill_between(conv["iteracion"], conv["media"] - 1.96 * conv["ee_mc"], conv["media"] + 1.96 * conv["ee_mc"],
+                    color=COLOR_ACENTO, alpha=0.2, label="± 1,96 EE Monte Carlo")
+    ax.set_xscale("log")
+    ax.set_ylim(0, 1)
+    ax.set(xlabel="iteraciones (escala log)", ylabel=etiqueta_indicador)
+    ax.set_title("(c) Convergencia", loc="left", fontsize=10)
+    ax.legend(fontsize=8, frameon=False)
+
+    ax = axes[1, 1]
+    y = np.arange(len(sens))
+    for i, (nombre, fila) in enumerate(sens.iterrows()):
+        ax.plot([fila["bajo"], fila["alto"]], [i, i], color=COLOR_PRINCIPAL, linewidth=8, solid_capstyle="butt")
+        ax.text(fila["bajo"], i + 0.32, "−20 %", ha="center", fontsize=8)
+        ax.text(fila["alto"], i + 0.32, "+20 %", ha="center", fontsize=8)
+    ax.axvline(base, color=COLOR_ACENTO, linewidth=1.5, label=f"base = {base:.3f}")
+    ax.set_yticks(y, sens.index, fontsize=9)
+    ax.set_ylim(-0.7, len(sens) - 0.3)
+    ax.set_xlabel(etiqueta_indicador)
+    ax.set_title("(d) Sensibilidad a los parámetros de S1 (±20 %)", loc="left", fontsize=10)
+    ax.legend(fontsize=8, frameon=False, loc="lower right")
+    for ax in axes.ravel():
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_jackknife_estaciones(valores, ic_s1, etiquetas):
+    """Estimación al dejar fuera cada estación (puntos) frente al IC clásico y ajustado de S1 (bandas)."""
+    fig, axes = plt.subplots(1, len(etiquetas), figsize=(5.8 * len(etiquetas), 3.4))
+    for ax, (col, titulo) in zip(np.atleast_1d(axes), etiquetas.items()):
+        v = valores[col].sort_values()
+        ax.scatter(v.values, range(len(v)), s=12, color=COLOR_PRINCIPAL, zorder=3)
+        li, ls, li_aj, ls_aj = ic_s1[col]
+        ax.axvspan(li_aj, ls_aj, color=COLOR_ACENTO, alpha=0.15, label="IC ajustado S1")
+        ax.axvspan(li, ls, color=COLOR_ACENTO, alpha=0.35, label="IC clásico S1")
+        for nombre in [v.index[0], v.index[-1]]:
+            ax.annotate(nombre, (v[nombre], list(v.index).index(nombre)), xytext=(4, 0),
+                        textcoords="offset points", fontsize=8, va="center")
+        ax.set_yticks([])
+        ax.set(xlabel="estimación sin esa estación", ylabel="49 estaciones (ordenadas)")
+        ax.set_title(titulo, loc="left", fontsize=10)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+    np.atleast_1d(axes)[0].legend(fontsize=8, frameon=False, loc="lower right")
+    fig.tight_layout()
+    return fig
