@@ -25,12 +25,17 @@ def fmt_num(x, decimales=2, miles=True):
     """Formatea un número con coma decimal y punto de miles: 12345.678 → '12.345{,}68'.
 
     La coma va entre llaves ({,}) para que LaTeX no agregue espacio después de ella en modo
-    matemático; en modo texto se ve igual que una coma normal.
+    matemático; en modo texto se ve igual que una coma normal. Los negativos llevan el signo menos
+    tipográfico (\\ensuremath{-}, válido dentro y fuera de fórmulas) y un valor que redondea a cero
+    se muestra sin signo (no '-0,00').
     """
     if x is None or (isinstance(x, float) and np.isnan(x)):
         return "--"
-    texto = f"{x:,.{decimales}f}" if miles else f"{x:.{decimales}f}"
-    return texto.replace(",", "@").replace(".", "{,}").replace("@", ".")
+    if round(x, decimales) == 0:
+        x = 0.0
+    texto = f"{abs(x):,.{decimales}f}" if miles else f"{abs(x):.{decimales}f}"
+    texto = texto.replace(",", "@").replace(".", "{,}").replace("@", ".")
+    return f"\\ensuremath{{-}}{texto}" if x < 0 else texto
 
 
 def fmt_entero(x):
@@ -62,7 +67,7 @@ def fmt_ic(li, ls, decimales=2):
 
 
 _LATEX_A_TEXTO = [
-    ("{,}", ","), ("\\,\\%", " %"), ("\\%", "%"), (";\\ ", "; "), ("\\,", " "),
+    ("\\ensuremath{-}", "−"), ("{,}", ","), ("\\,\\%", " %"), ("\\%", "%"), (";\\ ", "; "), ("\\,", " "),
     ("\\textit{t}", "t"), ("\\chi^2", "χ²"), ("\\times", "×"), ("\\geq", "≥"), ("\\leq", "≤"),
     ("\\rho_1", "ρ1"), ("n_{ef}", "n_ef"), ("H_0", "H0"), ("H_1", "H1"), ("$z_0$", "z0"), ("\\text{dif}", "dif"),
     ("\\textbf{", ""), ("$", ""), ("{", ""), ("}", ""),
