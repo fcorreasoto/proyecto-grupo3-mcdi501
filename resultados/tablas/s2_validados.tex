@@ -1,0 +1,16 @@
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash}p{3.6cm}}
+\toprule
+\textbf{Resultado de S1} & \textbf{Validación en S2} & \textbf{Estado} \\
+\midrule
+Parámetros robustos para S3 & p11 = 0{,}4641; p01 = 0{,}1519; tasa base 0{,}2242 (IC por bloques [0{,}2200;\ 0{,}2284]); d = 1{,}20; RR = 3{,}06 & Robustos \\
+Tasa base de lluvia (proporción) & BCa = clásico; bloques [0{,}2200;\ 0{,}2284]; Markov la reproduce (0{,}2208) & Robusto (usar IC por bloques) \\
+Medias de humedad, temperatura y presión & BCa = clásico; IC por bloques 3{,}2–4{,}8 veces más ancho & Robusto el valor; IC de S1 demasiado estrecho \\
+Media de la lluvia diaria & Media recortada 5 \% = 0{,}98 mm; mediana 0 & Cautela (sensible a extremos) \\
+Prueba 1: humedad según lluvia mañana & Permutación p = 0{,}0001; d entre 1{,}19 y 1{,}21 sin cada estación & Robusto \\
+Prueba 2: persistencia (RainToday) & Markov con p11, p01 reproduce días de lluvia y rachas observadas & Robusto \\
+Prueba 3: estación del año & Significativa con bloques (P95 nula 29{,}8 vs. 7{,}8) & Robusto pero débil \\
+Correlaciones de S1 & Ningún IC por bloques incluye 0; Pressure9am–RainTomorrow varía entre estaciones & Estables en el agregado \\
+Observaciones influyentes & Estaciones: AliceSprings (humedad), Woomera (tasa base), Darwin (V de Cramér); día de 371 mm en CoffsHarbour (07-11-2009) & Identificadas \\
+IC ajustado por AR(1) de S1 & Correcto para una estación (IC clásico: 44{,}0\,\%), insuficiente para el agregado & Válido parcialmente \\
+\bottomrule
+\end{tabular}
