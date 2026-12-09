@@ -14,7 +14,6 @@ observaciones meteorológicas de hoy?
 - [Estructura del repositorio](#estructura-del-repositorio)
 - [Instalación](#instalación)
 - [Uso](#uso)
-- [Informes en LaTeX](#informes-en-latex)
 - [Evaluaciones](#evaluaciones)
 
 ---
@@ -56,7 +55,7 @@ proyecto-grupo3-mcdi501/
 │   ├── tablas/                     # tablas exportadas (.tex) que el informe incluye con \input
 │   ├── cifras_s1.tex, cifras_s2.tex   # cifras del texto de cada informe (\newcommand)
 │   └── resultados_validados_s2.csv # resultados de S1 validados en S2: entrada de la Sumativa 3
-├── informes/S1/, informes/S2/      # informes LaTeX (.tex); se compilan con los resultados de los notebooks
+├── informes/                       # informes LaTeX (solo locales; no se versionan)
 ├── pyproject.toml                  # permite importar `src` desde cualquier carpeta
 ├── requirements.txt
 └── README.md
@@ -148,39 +147,16 @@ automática al inicio del notebook:
 %autoreload 2
 ```
 
-## Informes en LaTeX
-
-Los notebooks exportan sus figuras a `resultados/figuras/`, que es donde las busca el `.tex`
-(`\graphicspath`). Por eso, antes de compilar el informe hay que ejecutar el notebook completo.
-
-**Instalar LaTeX (Debian / Ubuntu)**
-```bash
-sudo apt install texlive-latex-base texlive-latex-recommended texlive-latex-extra \
-                 texlive-fonts-recommended latexmk
-```
-
-**Compilar**
-```bash
-cd informes/S1
-latexmk -pdf informe_sumativa1.tex    # genera informe_sumativa1.pdf
-latexmk -c                            # limpia archivos auxiliares
-```
-
-También se puede compilar en [Overleaf](https://www.overleaf.com): subir el `.tex`, `logo_unab.png`
-y las figuras de `resultados/figuras/` en una carpeta `figuras/`. En VS Code, la extensión *LaTeX Workshop* compila al guardar.
-
 ## Reproducir los resultados
 
 El proyecto se revisa completo (no solo el notebook): los notebooks importan funciones de `src/`, que
-quedan disponibles al instalar el entorno (ver [Instalación](#instalación)). Para regenerar todas las
-figuras, tablas y cifras de un informe:
+quedan disponibles al instalar el entorno (ver [Instalación](#instalación)). Cada notebook regenera
+todas las figuras (`resultados/figuras/`), tablas (`resultados/tablas/`) y cifras (`resultados/cifras_s*.tex`)
+de su informe; el PDF del informe se entrega en Canvas.
 
 ```bash
 jupyter nbconvert --to notebook --execute --inplace notebooks/S1/S1_analisis_exploratorio_inferencial.ipynb
-cd informes/S1 && latexmk -pdf informe_sumativa1.tex && cd ../..
-
 jupyter nbconvert --to notebook --execute --inplace notebooks/S2/S2_validacion_simulacion_remuestreo.ipynb   # ~1 min
-cd informes/S2 && latexmk -pdf informe_sumativa2.tex
 ```
 
 ## Evaluaciones
