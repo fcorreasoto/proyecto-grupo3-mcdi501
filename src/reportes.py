@@ -61,6 +61,36 @@ def fmt_ic(li, ls, decimales=2):
     return f"[{fmt_num(li, decimales)};\\ {fmt_num(ls, decimales)}]"
 
 
+_LATEX_A_TEXTO = [
+    ("{,}", ","), ("\\,\\%", " %"), ("\\%", "%"), (";\\ ", "; "), ("\\,", " "),
+    ("\\textit{t}", "t"), ("\\chi^2", "χ²"), ("\\times", "×"), ("\\geq", "≥"), ("\\leq", "≤"),
+    ("\\rho_1", "ρ1"), ("n_{ef}", "n_ef"), ("H_0", "H0"), ("H_1", "H1"), ("$z_0$", "z0"), ("\\text{dif}", "dif"),
+    ("\\textbf{", ""), ("$", ""), ("{", ""), ("}", ""),
+]
+
+
+def legible(obj):
+    """Convierte texto con formato LaTeX a texto normal, para mostrarlo en el notebook o guardarlo en CSV.
+
+    Ej.: '0{,}4641' → '0,4641'; '22{,}4\\,\\%' → '22,4 %'; '$\\chi^2 = 404{,}8$' → 'χ² = 404,8'.
+    Acepta un string, una Series o un DataFrame (convierte también índice y encabezados).
+    """
+    if isinstance(obj, pd.DataFrame):
+        t = obj.map(legible)
+        t.columns = [legible(c) for c in t.columns]
+        t.index = [legible(i) for i in t.index]
+        return t
+    if isinstance(obj, pd.Series):
+        t = obj.map(legible)
+        t.index = [legible(i) for i in t.index]
+        return t
+    if not isinstance(obj, str):
+        return obj
+    for latex, texto in _LATEX_A_TEXTO:
+        obj = obj.replace(latex, texto)
+    return obj
+
+
 def escapar_latex(texto):
     """Escapa caracteres especiales de LaTeX en textos de tablas."""
     texto = str(texto)
