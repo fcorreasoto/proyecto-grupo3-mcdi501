@@ -43,15 +43,20 @@ proyecto-grupo3-mcdi501/
 │   ├── utilidades.py               # carga y preparación de datos
 │   ├── estadistica.py              # descriptiva, relaciones, IC y pruebas de hipótesis
 │   ├── graficos.py                 # gráficos y exportación de figuras
+│   ├── remuestreo.py               # bootstrap (percentil, BCa, por bloques), permutación, jackknife
+│   ├── simulacion.py               # Monte Carlo (cadena de Markov de lluvia), datos sintéticos AR(1)
 │   └── reportes.py                 # exportación de tablas y cifras al informe LaTeX
 ├── notebooks/
-│   └── S1/
-│       └── S1_analisis_exploratorio_inferencial.ipynb   # Sumativa 1
+│   ├── S1/
+│   │   └── S1_analisis_exploratorio_inferencial.ipynb   # Sumativa 1
+│   └── S2/
+│       └── S2_validacion_simulacion_remuestreo.ipynb    # Sumativa 2
 ├── resultados/
 │   ├── figuras/                    # figuras exportadas por los notebooks
 │   ├── tablas/                     # tablas exportadas (.tex) que el informe incluye con \input
-│   └── cifras_s1.tex               # cifras del texto del informe (\newcommand)
-├── informes/S1/                    # informe LaTeX (.tex); se compila con los resultados del notebook
+│   ├── cifras_s1.tex, cifras_s2.tex   # cifras del texto de cada informe (\newcommand)
+│   └── resultados_validados_s2.csv # resultados de S1 validados en S2: entrada de la Sumativa 3
+├── informes/S1/, informes/S2/      # informes LaTeX (.tex); se compilan con los resultados de los notebooks
 ├── pyproject.toml                  # permite importar `src` desde cualquier carpeta
 ├── requirements.txt
 └── README.md
@@ -129,6 +134,8 @@ gr.guardar_figura(fig, "s1_humedad")             # → resultados/figuras/s1_hum
 | `utilidades` | Carga: `cargar_inventario`, `ubicar_dataset` · Calidad: `clasificar_variables`, `faltantes_por_variable`, `verificar_consistencia` · Limpieza: `limpiar_datos`, `guardar_datos_procesados` · Apoyo: `objetivo_binario`, `estacion_del_anio`, `columnas_numericas` |
 | `estadistica` | Descriptiva: `resumen_dataset`, `resumen_descriptivo`, `frecuencias`, `tabla_contingencia` · Relaciones: `correlaciones_fuertes`, `relacion_numericas_objetivo`, `relacion_categoricas_objetivo`, `v_de_cramer`, `tasa_con_ic` · IC: `ic_media`, `ic_proporcion`, `ic_proporcion_categoria`, `autocorrelacion_por_grupo`, `n_efectivo`, `ic_media_con_autocorrelacion`, `tabla_intervalos_ajustados` · Pruebas: `verificar_supuestos_t`, `prueba_t_welch`, `prueba_mann_whitney`, `prueba_chi2`, `medidas_riesgo_2x2` |
 | `graficos` | `graficar_*` (todas devuelven `fig`) y `guardar_figura` |
+| `remuestreo` | Bootstrap: `bootstrap_media`, `ic_percentil`, `ic_bca`, `bootstrap_bloques_media`, `validar_ic_bootstrap` · Permutación: `permutacion_diferencia_medias`, `permutacion_chi2` (por días o por bloques) · Correlaciones: `estabilidad_correlaciones` · Jackknife: `jackknife_por_grupo`, `influencia_media` |
+| `simulacion` | Markov: `simular_markov`, `simular_independiente`, `resumir_meses`, `meses_observados`, `convergencia`, `sensibilidad_markov` · Datos sintéticos: `simular_ar1`, `cobertura_ic_media` |
 | `reportes` | `exportar_tabla_latex`, `exportar_cifras`, formatos `fmt_*` (coma decimal), `escapar_latex` |
 
 **Convención:** si una celda de un notebook necesita más de unas pocas líneas de lógica, esa lógica
@@ -170,7 +177,10 @@ figuras, tablas y cifras de un informe:
 
 ```bash
 jupyter nbconvert --to notebook --execute --inplace notebooks/S1/S1_analisis_exploratorio_inferencial.ipynb
-cd informes/S1 && latexmk -pdf informe_sumativa1.tex
+cd informes/S1 && latexmk -pdf informe_sumativa1.tex && cd ../..
+
+jupyter nbconvert --to notebook --execute --inplace notebooks/S2/S2_validacion_simulacion_remuestreo.ipynb   # ~1 min
+cd informes/S2 && latexmk -pdf informe_sumativa2.tex
 ```
 
 ## Evaluaciones
@@ -178,3 +188,4 @@ cd informes/S1 && latexmk -pdf informe_sumativa1.tex
 | Evaluación | Foco | Carpeta |
 | --- | --- | --- |
 | Sumativa 1 | Informe técnico: calidad de datos, EDA, IC (con ajuste por autocorrelación) y pruebas de hipótesis | [`notebooks/S1/S1_analisis_exploratorio_inferencial.ipynb`](notebooks/S1/S1_analisis_exploratorio_inferencial.ipynb) |
+| Sumativa 2 | Validación de S1: bootstrap (percentil, BCa, por bloques), permutación, estabilidad de correlaciones, Monte Carlo (cadena de Markov) y robustez | [`notebooks/S2/S2_validacion_simulacion_remuestreo.ipynb`](notebooks/S2/S2_validacion_simulacion_remuestreo.ipynb) |
