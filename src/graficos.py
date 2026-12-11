@@ -368,3 +368,90 @@ def graficar_jackknife_estaciones(valores, ic_s1, etiquetas):
     np.atleast_1d(axes)[0].legend(fontsize=8, frameon=False, loc="lower right")
     fig.tight_layout()
     return fig
+
+
+# ---------------------------------------------------------------------------
+# Modelamiento predictivo (Formativa 2 / Sumativa 3)
+# ---------------------------------------------------------------------------
+def graficar_odds_ratios(tabla, etiquetas=None, ax=None):
+    """Odds ratios con su IC 95 % en escala logarítmica (sin el intercepto). OR = 1: sin efecto."""
+    t = tabla.drop(index="const", errors="ignore").sort_values("OR")
+    etiquetas = etiquetas or {}
+    fig, ax = plt.subplots(figsize=(7, 0.6 * len(t) + 1.4)) if ax is None else (ax.figure, ax)
+    y = np.arange(len(t))
+    colores = [COLOR_ACENTO if o > 1 else COLOR_PRINCIPAL for o in t["OR"]]
+    ax.errorbar(t["OR"], y, xerr=[t["OR"] - t["OR_li"], t["OR_ls"] - t["OR"]], fmt="none", ecolor="black",
+                capsize=4, linewidth=1)
+    ax.scatter(t["OR"], y, color=colores, s=60, zorder=3)
+    for yi, o in zip(y, t["OR"]):
+        ax.text(o, yi + 0.25, f"{o:.2f}", ha="center", fontsize=9)
+    ax.axvline(1, color=COLOR_REFERENCIA, linestyle="--", linewidth=1)
+    ax.set_xscale("log")
+    marcas = [m for m in (0.25, 0.5, 1, 2, 4, 8) if t["OR_li"].min() / 1.3 <= m <= t["OR_ls"].max() * 1.3]
+    ax.set_xticks(marcas, [f"{m:g}".replace(".", ",") for m in marcas])
+    ax.xaxis.set_minor_formatter(plt.NullFormatter())
+    ax.set_yticks(y, [etiquetas.get(i, i) for i in t.index])
+    ax.set_xlabel("Odds ratio (escala log; IC 95 %)")
+    ax.set_title("Odds ratios del modelo logístico", loc="left", fontsize=10)
+    _estilo_ejes(ax)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_matriz_confusion(y_real, prob, umbrales, etiquetas=("No llueve", "Llueve")):
+    """Matrices de confusión (conteo y % por fila real) para uno o más umbrales de decisión."""
+    from sklearn.metrics import confusion_matrix
+    umbrales = list(np.atleast_1d(umbrales))
+    fig, axes = plt.subplots(1, len(umbrales), figsize=(4.6 * len(umbrales), 3.9))
+    for ax, (nombre, u) in zip(np.atleast_1d(axes), [(f"umbral = {u:.2f}", u) for u in umbrales]):
+        cm = confusion_matrix(y_real, (np.asarray(prob) >= u).astype(int), labels=[0, 1])
+        pct = cm / cm.sum(axis=1, keepdims=True) * 100
+        anot = np.array([[f"{cm[i, j]:,}\n({pct[i, j]:.1f}%)".replace(",", ".") for j in range(2)] for i in range(2)])
+        sns.heatmap(pct, annot=anot, fmt="", cmap="Blues", vmin=0, vmax=100, cbar=False, ax=ax,
+                    xticklabels=etiquetas, yticklabels=etiquetas, annot_kws={"fontsize": 10})
+        ax.set(xlabel="Predicción", ylabel="Real")
+        ax.set_title(f"Matriz de confusión ({nombre})", loc="left", fontsize=10)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_roc(roc, auc, puntos=None):
+    """Curva ROC con su AUC, la diagonal del azar y puntos de operación marcados ({nombre: (fpr, tpr)})."""
+    fig, ax = plt.subplots(figsize=(5.6, 5))
+    ax.plot(roc["fpr"], roc["tpr"], color=COLOR_PRINCIPAL, linewidth=2, label=f"Modelo (AUC = {auc:.3f})")
+    ax.plot([0, 1], [0, 1], color=COLOR_REFERENCIA, linestyle="--", linewidth=1, label="Azar (AUC = 0,5)")
+    for (nombre, (x, y)), marcador in zip((puntos or {}).items(), ["o", "s", "^"]):
+        ax.plot(x, y, marcador, color=COLOR_ACENTO, markersize=8, label=nombre)
+    ax.set(xlabel="Tasa de falsos positivos (1 − especificidad)", ylabel="Tasa de verdaderos positivos (recall)",
+           xlim=(0, 1), ylim=(0, 1.01))
+    ax.set_title("Curva ROC (conjunto de prueba)", loc="left", fontsize=10)
+    ax.legend(fontsize=8, frameon=False, loc="lower right")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    return fig
+
+
+def graficar_umbral(curva_f1, umbral_elegido, y_real, prob):
+    """(a) F1 en entrenamiento según el umbral. (b) Distribución de probabilidades predichas por clase."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 3.6))
+    ax1.plot(curva_f1.index, curva_f1.values, color=COLOR_PRINCIPAL, linewidth=2)
+    ax1.axvline(0.5, color=COLOR_REFERENCIA, linestyle=":", linewidth=1, label="umbral 0,5")
+    ax1.axvline(umbral_elegido, color=COLOR_ACENTO, linestyle="--", linewidth=1.5,
+                label=f"máx. F1 = {umbral_elegido:.2f}")
+    ax1.set(xlabel="umbral de decisión", ylabel="F1 (entrenamiento)")
+    ax1.set_title("(a) F1 según el umbral (entrenamiento)", loc="left", fontsize=10)
+    ax1.legend(fontsize=8, frameon=False)
+    y = np.asarray(y_real)
+    for clase, color, nombre in [(0, COLOR_PRINCIPAL, "No llueve"), (1, COLOR_ACENTO, "Llueve")]:
+        sns.histplot(x=np.asarray(prob)[y == clase], bins=40, stat="density", element="step", fill=False,
+                     color=color, linewidth=1.5, label=nombre, ax=ax2)
+    ax2.axvline(0.5, color=COLOR_REFERENCIA, linestyle=":", linewidth=1)
+    ax2.axvline(umbral_elegido, color=COLOR_ACENTO, linestyle="--", linewidth=1.5)
+    ax2.set(xlabel="probabilidad predicha de lluvia mañana", ylabel="Densidad")
+    ax2.set_title("(b) Probabilidades predichas por clase real (prueba)", loc="left", fontsize=10)
+    ax2.legend(fontsize=8, frameon=False)
+    for ax in (ax1, ax2):
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    return fig
